@@ -11,11 +11,11 @@ DowelAlign 6/8/10 - Self-Centering Dowel-Joint Drilling Jig
 ## Suggested category and tags
 
 - Category: Jigs
-- Tags: woodworking, doweling jig, dowel, drilling jig, workshop, cabinetmaking, joinery, snap fit, 3d printing, parametric
+- Tags: woodworking, doweling jig, dowel, drilling jig, workshop, cabinetmaking, joinery, slip fit, 3d printing, parametric
 
 ## Short description
 
-A zero-support stepped-shoulder dowel-joint drilling jig for 12-38 mm board edges, with symmetric centering cheeks and replaceable snap-in bushings sized 6.20 mm, 8.20 mm, and 10.20 mm for real drill-bit clearance.
+A zero-support stepped-shoulder dowel-joint drilling jig for 12-38 mm board edges, with symmetric centering cheeks and replaceable flange-seated bushings sized 6.20 mm, 8.20 mm, and 10.20 mm for real drill-bit clearance.
 
 ## First-person prompt bullets
 
@@ -27,16 +27,16 @@ A zero-support stepped-shoulder dowel-joint drilling jig for 12-38 mm board edge
 - The drill bushings are replaceable because drill bits can eventually scar printed guide bores.
 - The three bushings share one outside diameter, so the same socket accepts the 6 mm, 8 mm, or 10 mm insert.
 - The bores are 6.20 mm, 8.20 mm, and 10.20 mm, which is a deliberate +0.20 mm clearance on diameter for the matching drill bits.
-- The bushing barrel is 0.25 mm smaller in radius than the body socket for a slip fit, while the small snap ridge provides the retention feature.
+- The bushing barrel is 0.25 mm smaller in radius than the body socket for a slip fit. The tip is recessed 0.40 mm inside the socket so it cannot enter the board seating path.
 - I oriented the body and all inserts so the complete plate prints without support material.
 - The CAD is parametric Python, so the dimensions and tolerances can be inspected and regenerated instead of being hidden in a binary design file.
 
 ## Included files to mention in the post
 
 - `dowelalign_body.stl` - 110 x 56 x 31.6 mm stepped-shoulder alignment body.
-- `dowelalign_bushing_6mm.stl` - snap-in bushing with exact 6.20 mm bore.
-- `dowelalign_bushing_8mm.stl` - snap-in bushing with exact 8.20 mm bore.
-- `dowelalign_bushing_10mm.stl` - snap-in bushing with exact 10.20 mm bore.
+- `dowelalign_bushing_6mm.stl` - flange-seated bushing with exact 6.20 mm bore.
+- `dowelalign_bushing_8mm.stl` - flange-seated bushing with exact 8.20 mm bore.
+- `dowelalign_bushing_10mm.stl` - flange-seated bushing with exact 10.20 mm bore.
 - `dowelalign_zero_support_plate.3mf` - flat plate with all four pieces separated and oriented for zero-support printing.
 - `dimensions.json` - exact generated dimensions, mesh statistics, tolerances, and print settings.
 
@@ -53,7 +53,7 @@ A zero-support stepped-shoulder dowel-joint drilling jig for 12-38 mm board edge
 ## Use copy
 
 - Flip the body over from its print orientation before use.
-- Press the selected bushing into the central socket until the snap ridge passes through the plate.
+- Press the selected bushing into the central socket until the flange shoulder seats fully on the drill-entry face.
 - Insert the board until both symmetric reference cheeks make contact; the nearest stepped shoulders take up the board width.
 - Clamp the board securely before drilling.
 - Use a drill stop, especially on thin boards.
@@ -70,7 +70,7 @@ Suggested caption: Printed DowelAlign body flipped into use orientation on a scr
 
 [INSERT REAL PRINTED PHOTO 2]
 
-Suggested caption: Close view of one knurled snap-in bushing beside a matching drill bit, with calipers showing the printed bore measurement.
+Suggested caption: Close view of one knurled flange-seated bushing beside a matching drill bit, with calipers showing the printed bore measurement.
 
 [INSERT REAL PRINTED PHOTO 3]
 
@@ -81,7 +81,7 @@ Suggested caption: All three printed bushings next to the body and a drilled tes
 - The generator uses only the Python 3 standard library.
 - Every STL is binary, watertight, outward wound, positive volume, and one connected manifold component.
 - The automated verifier checks exact binary STL length, zero degenerate triangles, manifold edge pairing, winding consistency, stored-normal alignment, dimensions, bore diameters, socket clearance, 3MF structure, plate separation, and honest photo placeholders.
-- Current generated triangle counts: 11,888 for the body and 2,112 for each bushing.
+- Current generated triangle counts: 11,888 for the body and 1,536 for each bushing.
 - The bushing bores measure 6.20 mm, 8.20 mm, and 10.20 mm in the generated geometry.
 - The body socket radius is 8.25 mm and the bushing barrel radius is 8.00 mm, giving exactly 0.25 mm radial slip clearance.
 - The flat 3MF plate keeps all four objects separated with every object touching z = 0.

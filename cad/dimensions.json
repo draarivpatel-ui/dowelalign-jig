@@ -11,7 +11,7 @@
       38.0
     ],
     "centerline_error_by_construction_mm": 0.0,
-    "edge_seating_note": "The central seating corridor is clear; no cross pin, rib, or boss protrudes into the board-edge seating path.",
+    "edge_seating_note": "The central seating corridor is clear; each installed bushing tip remains recessed inside the socket behind the shallowest board-edge seating floor.",
     "edge_seating_protrusion_count": 0,
     "fit_clearance_per_side_mm": 0.15,
     "nominal_step_increment_mm": 1.0,
@@ -376,7 +376,7 @@
   },
   "coordinate_system": "right-handed, Z up in print orientation, dimensions in millimeters",
   "generator": "cad/generate_dowelalign.py (Python standard library only)",
-  "generator_version": "1.0.0",
+  "generator_version": "1.1.0",
   "honesty": {
     "physical_print_claimed": false,
     "required_photo_placeholders": [
@@ -389,12 +389,14 @@
     "bushings": [
       {
         "axis": "+Z in print orientation",
+        "barrel_projection_past_flange_mm": 9.6,
         "barrel_radius_mm": 8.0,
+        "continuous_bore_guide_length_mm": 15.6,
         "drill_bit_clearance_on_diameter_mm": 0.2,
         "file": "dowelalign_bushing_6mm.stl",
         "finished_bore_diameter_mm": 6.2,
         "finished_bore_radius_mm": 3.1,
-        "flange_height_mm": 3.0,
+        "flange_height_mm": 6.0,
         "flange_knurl_amplitude_mm": 0.25,
         "flange_nominal_radius_mm": 11.0,
         "flat_flange_on_z0": true,
@@ -402,36 +404,39 @@
           "bbox_max_mm": [
             11.25,
             11.25,
-            15.4
+            15.6
           ],
           "bbox_min_mm": [
             -11.25,
             -11.25,
             0.0
           ],
-          "binary_stl_bytes": 105684,
+          "binary_stl_bytes": 76884,
           "overall_dimensions_mm": [
             22.5,
             22.5,
-            15.4
+            15.6
           ],
-          "surface_area_mm2": 1842.140128,
-          "triangles": 2112,
-          "vertices": 1056,
-          "volume_mm3": 3196.002917
+          "surface_area_mm2": 1909.494456,
+          "triangles": 1536,
+          "vertices": 768,
+          "volume_mm3": 3731.198293
         },
         "nominal_drill_mm": 6.0,
-        "snap_ridge_radius_mm": 8.45,
-        "total_height_mm": 15.4
+        "retention_type": "flange-seated slip fit with no snap ridge",
+        "socket_end_clearance_mm": 0.4,
+        "total_height_mm": 15.6
       },
       {
         "axis": "+Z in print orientation",
+        "barrel_projection_past_flange_mm": 9.6,
         "barrel_radius_mm": 8.0,
+        "continuous_bore_guide_length_mm": 15.6,
         "drill_bit_clearance_on_diameter_mm": 0.2,
         "file": "dowelalign_bushing_8mm.stl",
         "finished_bore_diameter_mm": 8.2,
         "finished_bore_radius_mm": 4.1,
-        "flange_height_mm": 3.0,
+        "flange_height_mm": 6.0,
         "flange_knurl_amplitude_mm": 0.25,
         "flange_nominal_radius_mm": 11.0,
         "flat_flange_on_z0": true,
@@ -439,36 +444,39 @@
           "bbox_max_mm": [
             11.25,
             11.25,
-            15.4
+            15.6
           ],
           "bbox_min_mm": [
             -11.25,
             -11.25,
             0.0
           ],
-          "binary_stl_bytes": 105684,
+          "binary_stl_bytes": 76884,
           "overall_dimensions_mm": [
             22.5,
             22.5,
-            15.4
+            15.6
           ],
-          "surface_area_mm2": 1893.677269,
-          "triangles": 2112,
-          "vertices": 1056,
-          "volume_mm3": 2847.911766
+          "surface_area_mm2": 1962.28801,
+          "triangles": 1536,
+          "vertices": 768,
+          "volume_mm3": 3378.586478
         },
         "nominal_drill_mm": 8.0,
-        "snap_ridge_radius_mm": 8.45,
-        "total_height_mm": 15.4
+        "retention_type": "flange-seated slip fit with no snap ridge",
+        "socket_end_clearance_mm": 0.4,
+        "total_height_mm": 15.6
       },
       {
         "axis": "+Z in print orientation",
+        "barrel_projection_past_flange_mm": 9.6,
         "barrel_radius_mm": 8.0,
+        "continuous_bore_guide_length_mm": 15.6,
         "drill_bit_clearance_on_diameter_mm": 0.2,
         "file": "dowelalign_bushing_10mm.stl",
         "finished_bore_diameter_mm": 10.2,
         "finished_bore_radius_mm": 5.1,
-        "flange_height_mm": 3.0,
+        "flange_height_mm": 6.0,
         "flange_knurl_amplitude_mm": 0.25,
         "flange_nominal_radius_mm": 11.0,
         "flat_flange_on_z0": true,
@@ -476,27 +484,28 @@
           "bbox_max_mm": [
             11.25,
             11.25,
-            15.4
+            15.6
           ],
           "bbox_min_mm": [
             -11.25,
             -11.25,
             0.0
           ],
-          "binary_stl_bytes": 105684,
+          "binary_stl_bytes": 76884,
           "overall_dimensions_mm": [
             22.5,
             22.5,
-            15.4
+            15.6
           ],
-          "surface_area_mm2": 1932.65701,
-          "triangles": 2112,
-          "vertices": 1056,
-          "volume_mm3": 2403.12863
+          "surface_area_mm2": 2002.524163,
+          "triangles": 1536,
+          "vertices": 768,
+          "volume_mm3": 2928.026937
         },
         "nominal_drill_mm": 10.0,
-        "snap_ridge_radius_mm": 8.45,
-        "total_height_mm": 15.4
+        "retention_type": "flange-seated slip fit with no snap ridge",
+        "socket_end_clearance_mm": 0.4,
+        "total_height_mm": 15.6
       }
     ],
     "dowelalign_body": {
@@ -514,6 +523,7 @@
           28.0
         ]
       ],
+      "installed_bushing_end_clearance_mm": 0.4,
       "lightening_pockets": [
         {
           "floor_z_mm": 16.4,
@@ -588,7 +598,6 @@
         31.6
       ],
       "print_orientation": "flat on z = 0 with the stepped throat open upward; flip the body over for use",
-      "snap_ridge_radial_compression_mm": 0.2,
       "socket_center_xy_mm": [
         0.0,
         0.0
@@ -626,7 +635,7 @@
   "units": "mm",
   "zero_support_flat_plate": {
     "all_parts_z_min_mm": 0.0,
-    "bytes": 154036,
+    "bytes": 137908,
     "file": "dowelalign_zero_support_plate.3mf",
     "format": "3MF core package with one model object per part",
     "placements": {
@@ -651,7 +660,7 @@
         "bbox_max_mm": [
           101.25,
           99.25,
-          15.4
+          15.6
         ],
         "bbox_min_mm": [
           78.75,
@@ -668,7 +677,7 @@
         "bbox_max_mm": [
           41.25,
           99.25,
-          15.4
+          15.6
         ],
         "bbox_min_mm": [
           18.75,
@@ -685,7 +694,7 @@
         "bbox_max_mm": [
           71.25,
           99.25,
-          15.4
+          15.6
         ],
         "bbox_min_mm": [
           48.75,

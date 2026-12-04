@@ -16,6 +16,12 @@ const stlSpecs = [
   { key: 'dowelalign_bushing_8mm', file: 'dowelalign_bushing_8mm.stl', kind: 'bushing', nominal: 8, bore: 8.2 },
   { key: 'dowelalign_bushing_10mm', file: 'dowelalign_bushing_10mm.stl', kind: 'bushing', nominal: 10, bore: 10.2 }
 ];
+for (const spec of stlSpecs) {
+  if (spec.kind === 'bushing') {
+    spec.metadata = dims.parts.bushings.find((item) => item.file === spec.file);
+    assert.ok(spec.metadata, 'missing bushing metadata for ' + spec.file);
+  }
+}
 
 const meshCache = new Map();
 
@@ -290,20 +296,49 @@ for (const spec of stlSpecs.filter((item) => item.kind === 'bushing')) {
     const flatFlangeTriangles = mesh.rawTriangles.filter((tri) => tri.every((p) => Math.abs(p[2]) < 0.0001));
     assert.ok(flatFlangeTriangles.length >= 180, 'flat flange triangles at z = 0 missing');
     const barrelVertices = mesh.vertices.filter((v) => Math.abs(Math.hypot(v[0], v[1]) - 8.0) < 0.0001);
-    const ridgeVertices = mesh.vertices.filter((v) => Math.abs(Math.hypot(v[0], v[1]) - 8.45) < 0.0001);
-    assert.ok(barrelVertices.length >= 384, 'exact 8.00 mm barrel radius ring missing');
-    assert.ok(ridgeVertices.length >= 192, 'snap ridge ring missing');
+    assert.ok(barrelVertices.length >= 192, 'exact 8.00 mm barrel radius ring missing');
+    const flangeHeight = spec.metadata.flange_height_mm;
     const flangeGripRadii = mesh.vertices
-      .filter((v) => v[2] >= -0.0001 && v[2] <= 3.0001)
+      .filter((v) => v[2] >= -0.0001 && v[2] <= flangeHeight + 0.0001)
       .map((v) => Math.hypot(v[0], v[1]))
       .filter((radius) => radius > 10.5);
     assert.ok(Math.max(...flangeGripRadii) > 11.20, 'knurl crest radius missing');
     assert.ok(Math.min(...flangeGripRadii) < 10.80, 'knurl trough radius missing');
+    const aboveFlangeRadii = mesh.vertices
+      .filter((v) => v[2] > flangeHeight + 0.0001)
+      .map((v) => Math.hypot(v[0], v[1]));
+    assert.ok(Math.max(...aboveFlangeRadii) <= 8.0001, 'snap ridge or other oversized barrel feature is still present');
     const report = inspectMesh(mesh);
     nearly(report.mins[2], 0, 0.0001, 'minimum z');
-    nearly(report.maxs[2], 15.4, 0.0001, 'maximum z');
+    nearly(report.maxs[2], spec.metadata.total_height_mm, 0.0001, 'maximum z');
   });
 }
+
+test('installed bushings have zero protrusion into the board-seating corridor', () => {
+  const socketDepth = dims.parts.dowelalign_body.base_thickness_mm;
+  const stepData = dims.centering_system.steps;
+  assert.equal(stepData.length, 27);
+  for (const spec of stlSpecs.filter((item) => item.kind === 'bushing')) {
+    const mesh = readBinaryStl(spec.file);
+    const flangeHeight = spec.metadata.flange_height_mm;
+    const maxInsertionDepth = Math.max(...mesh.vertices.map((v) => v[2] - flangeHeight));
+    nearly(maxInsertionDepth, spec.metadata.barrel_projection_past_flange_mm, 0.0001, spec.file + ' barrel projection');
+    assert.ok(maxInsertionDepth < socketDepth, spec.file + ' reaches beyond the socket exit plane');
+    for (const step of stepData) {
+      const seatingFloorDepth = step.vertical_reference_band_mm[0];
+      const protrusion = Math.max(0, maxInsertionDepth - seatingFloorDepth);
+      assert.equal(protrusion, 0, spec.file + ' protrudes into the seating corridor for a ' + step.nominal_board_thickness_mm + ' mm board');
+    }
+    const shallowestFloor = Math.min(...stepData.map((step) => step.vertical_reference_band_mm[0]));
+    nearly(shallowestFloor - maxInsertionDepth, spec.metadata.socket_end_clearance_mm, 0.0001, spec.file + ' socket-end clearance');
+    assert.ok(spec.metadata.continuous_bore_guide_length_mm >= 15.0, spec.file + ' continuous bore guide length was not preserved');
+    const boreRadius = spec.bore / 2;
+    for (const z of [0, flangeHeight, spec.metadata.total_height_mm]) {
+      const ringCount = mesh.vertices.filter((v) => Math.abs(v[2] - z) < 0.0001 && Math.abs(Math.hypot(v[0], v[1]) - boreRadius) < 0.0001).length;
+      assert.ok(ringCount >= 90, spec.file + ' bore is interrupted at z = ' + z);
+    }
+  }
+});
 
 function readZipEntries(filePath) {
   const data = fs.readFileSync(filePath);

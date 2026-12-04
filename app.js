@@ -155,15 +155,15 @@
 
     var bushing = el('g', { id: 'bushingGroup' });
     bushing.appendChild(el('rect', {
-      x: 318, y: 25, width: 124, height: 24, rx: 7,
+      x: 318, y: 25, width: 124, height: 36, rx: 7,
       fill: '#24495f', stroke: '#102b3b', 'stroke-width': 2
     }));
     bushing.appendChild(el('rect', {
-      x: 330, y: 49, width: 100, height: 128, rx: 5,
+      x: 330, y: 61, width: 100, height: 51, rx: 5,
       fill: '#315f79', stroke: '#102b3b', 'stroke-width': 2
     }));
     bushing.appendChild(el('rect', {
-      id: 'boreRect', x: 364, y: 31, width: 32, height: 170, rx: 15,
+      id: 'boreRect', x: 364, y: 31, width: 32, height: 81, rx: 15,
       fill: '#eaf7ff', stroke: '#0f6f66', 'stroke-width': 2
     }));
     sceneRoot.appendChild(bushing);
@@ -250,7 +250,7 @@
       '<strong>Centerline proof:</strong> the left and right contact points are mirrored at x = -' + fmt(state.thickness / 2, 2) + ' mm and x = +' + fmt(state.thickness / 2, 2) + ' mm, so the center remains at 0.00 mm.',
       '<br><strong>Shoulder fit:</strong> nearest molded nominal is ' + fmt(visual.step, 0) + ' mm; modeled gap is ' + fmt(visual.gap, 2) + ' mm with 0.15 mm side clearance (' + fitText + ').',
       '<br><strong>Drill clearance:</strong> ' + fmt(state.dowel, 0) + '.00 mm bit, ' + fmt(bore, 2) + ' mm bore, +0.20 mm on diameter.',
-      '<br><strong>Insert fit:</strong> 8.00 mm barrel radius in an 8.25 mm socket radius gives 0.25 mm radial slip clearance.'
+      '<br><strong>Insert fit:</strong> 8.00 mm barrel radius in an 8.25 mm socket radius gives 0.25 mm radial slip clearance; the tip is recessed 0.40 mm behind the shallowest seating floor.'
     ].join('');
   }
 
@@ -275,7 +275,7 @@
     if (elapsed < 10000) return { name: 'Phase 2: standard shelf-board centering', thickness: 19 + ((elapsed - 5000) / 5000) * 6, dowel: 8 };
     if (elapsed < 15000) return { name: 'Phase 3: thick-board centering', thickness: 25 + ((elapsed - 10000) / 5000) * 13, dowel: 10 };
     if (elapsed < 20000) return { name: 'Phase 4: bore clearance proof', thickness: 19, dowel: 6 + Math.floor((elapsed - 15000) / 1700) * 2 };
-    if (elapsed < 25000) return { name: 'Phase 5: slip fit and snap ridge proof', thickness: 25, dowel: 10 };
+    if (elapsed < 25000) return { name: 'Phase 5: slip fit and recessed barrel proof', thickness: 25, dowel: 10 };
     return { name: 'Phase 6: return to the common 19 mm case', thickness: 38 - ((elapsed - 25000) / 5000) * 19, dowel: 8 };
   }
 

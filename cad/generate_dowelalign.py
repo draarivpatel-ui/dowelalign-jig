@@ -25,10 +25,11 @@ SOCKET_PATCH_HALF_WIDTH_MM = 13.0
 SOCKET_SEGMENTS = 64
 
 BUSHING_BARREL_RADIUS_MM = 8.0
-BUSHING_SNAP_RIDGE_RADIUS_MM = 8.45
 BUSHING_FLANGE_RADIUS_MM = 11.0
-BUSHING_FLANGE_HEIGHT_MM = 3.0
-BUSHING_TOTAL_HEIGHT_MM = 15.4
+BUSHING_END_CLEARANCE_MM = 0.4
+BUSHING_BARREL_PROJECTION_MM = BODY_BASE_THICKNESS - BUSHING_END_CLEARANCE_MM
+BUSHING_FLANGE_HEIGHT_MM = 6.0
+BUSHING_TOTAL_HEIGHT_MM = BUSHING_FLANGE_HEIGHT_MM + BUSHING_BARREL_PROJECTION_MM
 BUSHING_SEGMENTS = 96
 BUSHING_KNURL_TEETH = 24
 BUSHING_KNURL_AMPLITUDE_MM = 0.25
@@ -486,20 +487,19 @@ def add_revolved_profile(mesh, profile_rz, center_x, center_y, segments, modulat
 
 def bushing_profile(inner_radius):
     barrel = BUSHING_BARREL_RADIUS_MM
-    ridge = BUSHING_SNAP_RIDGE_RADIUS_MM
     flange = BUSHING_FLANGE_RADIUS_MM
+    flange_height = BUSHING_FLANGE_HEIGHT_MM
+    total_height = BUSHING_TOTAL_HEIGHT_MM
+    tip_chamfer = 0.5
     return [
         (inner_radius, 0.0),
         (flange, 0.0),
-        (flange, 3.0),
-        (barrel, 3.0),
-        (barrel, 11.8),
-        (ridge, 12.6),
-        (ridge, 13.4),
-        (barrel, 14.2),
-        (barrel, 14.8),
-        (barrel - 0.5, 15.4),
-        (inner_radius, 15.4),
+        (flange, flange_height),
+        (barrel, flange_height),
+        (barrel, total_height - tip_chamfer),
+        (barrel - tip_chamfer, total_height),
+        (inner_radius, total_height),
+        (inner_radius, flange_height),
     ]
 
 
@@ -675,11 +675,14 @@ def write_dimensions(stats, placements, plate_bytes):
             "finished_bore_radius_mm": bore * 0.5,
             "drill_bit_clearance_on_diameter_mm": round(bore - nominal, 6),
             "barrel_radius_mm": BUSHING_BARREL_RADIUS_MM,
-            "snap_ridge_radius_mm": BUSHING_SNAP_RIDGE_RADIUS_MM,
             "flange_nominal_radius_mm": BUSHING_FLANGE_RADIUS_MM,
             "flange_knurl_amplitude_mm": BUSHING_KNURL_AMPLITUDE_MM,
             "flange_height_mm": BUSHING_FLANGE_HEIGHT_MM,
-            "total_height_mm": BUSHING_TOTAL_HEIGHT_MM,
+            "total_height_mm": round(BUSHING_TOTAL_HEIGHT_MM, 6),
+            "barrel_projection_past_flange_mm": round(BUSHING_BARREL_PROJECTION_MM, 6),
+            "socket_end_clearance_mm": round(BUSHING_END_CLEARANCE_MM, 6),
+            "continuous_bore_guide_length_mm": round(BUSHING_TOTAL_HEIGHT_MM, 6),
+            "retention_type": "flange-seated slip fit with no snap ridge",
             "axis": "+Z in print orientation",
             "flat_flange_on_z0": True,
             "mesh_statistics": stats["dowelalign_bushing_" + label],
@@ -691,7 +694,7 @@ def write_dimensions(stats, placements, plate_bytes):
         "ascii_only": True,
         "coordinate_system": "right-handed, Z up in print orientation, dimensions in millimeters",
         "generator": "cad/generate_dowelalign.py (Python standard library only)",
-        "generator_version": "1.0.0",
+        "generator_version": "1.1.0",
         "boolean_modeling_policy": {
             "boolean_union_overlap_count": 0,
             "construction_method": "conforming heightfield cells and closed revolved annular profiles; no overlapping positive solids are unioned",
@@ -706,7 +709,7 @@ def write_dimensions(stats, placements, plate_bytes):
             "symmetry_plane": "y = 0",
             "centerline_error_by_construction_mm": 0.0,
             "edge_seating_protrusion_count": 0,
-            "edge_seating_note": "The central seating corridor is clear; no cross pin, rib, or boss protrudes into the board-edge seating path.",
+            "edge_seating_note": "The central seating corridor is clear; each installed bushing tip remains recessed inside the socket behind the shallowest board-edge seating floor.",
             "vertical_step_rise_mm": STEP_VERTICAL_RISE_MM,
             "steps": step_data
         },
@@ -722,7 +725,7 @@ def write_dimensions(stats, placements, plate_bytes):
                 "socket_segments": SOCKET_SEGMENTS,
                 "bushing_barrel_radius_mm": BUSHING_BARREL_RADIUS_MM,
                 "bushing_to_body_radial_slip_clearance_mm": round(SOCKET_RADIUS_MM - BUSHING_BARREL_RADIUS_MM, 6),
-                "snap_ridge_radial_compression_mm": round(BUSHING_SNAP_RIDGE_RADIUS_MM - SOCKET_RADIUS_MM, 6),
+                "installed_bushing_end_clearance_mm": round(BUSHING_END_CLEARANCE_MM, 6),
                 "lightening_pockets": [
                     {"x_range_mm": [-46.0, -18.0], "y_range_mm": [21.2, 26.0], "floor_z_mm": POCKET_FLOOR_Z_MM},
                     {"x_range_mm": [18.0, 46.0], "y_range_mm": [21.2, 26.0], "floor_z_mm": POCKET_FLOOR_Z_MM},
