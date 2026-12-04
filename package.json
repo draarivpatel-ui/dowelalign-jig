@@ -1,0 +1,12 @@
+{
+  "name": "air-dowelalign-jig",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependency-free parametric CAD and verification for the DowelAlign dowel-joint drilling jig",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/verify_dowelalign.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DowelAlign 6/8/10 - Self-Centering Dowel-Joint Drilling Jig</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Zero-support parametric shop jig</p>
+      <h1>DowelAlign 6/8/10</h1>
+      <p class="hero-copy">A stepped-shoulder dowel-joint drilling jig with symmetric reference cheeks and snap-in bushings for 6, 8, and 10 mm drill bits.</p>
+    </div>
+    <div class="hero-card" aria-label="Key dimensions">
+      <span>12-38 mm board range</span>
+      <strong>+0.20 mm drill clearance</strong>
+      <span>0.25 mm radial slip fit</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="control-panel" aria-labelledby="controls-title">
+      <div>
+        <h2 id="controls-title">Interactive centering proof</h2>
+        <p>Move the board thickness slider. The board stays locked to the jig centerline while the nearest symmetric shoulder pair takes up the width.</p>
+      </div>
+
+      <div class="control-grid">
+        <label class="slider-label" for="thicknessSlider">
+          <span>Board thickness</span>
+          <strong><output id="thicknessOutput" for="thicknessSlider">19.0 mm</output></strong>
+        </label>
+        <input id="thicknessSlider" type="range" min="12" max="38" step="0.1" value="19" aria-describedby="thicknessHelp">
+        <p id="thicknessHelp" class="help-text">Range 12 to 38 mm. Molded shoulder increments are 1 mm with 0.15 mm side fit clearance.</p>
+
+        <fieldset class="dowel-picker">
+          <legend>Drill bushing bore</legend>
+          <button type="button" class="choice is-active" data-dowel="6" aria-pressed="true">6 mm bit<br><span>6.20 mm bore</span></button>
+          <button type="button" class="choice" data-dowel="8" aria-pressed="false">8 mm bit<br><span>8.20 mm bore</span></button>
+          <button type="button" class="choice" data-dowel="10" aria-pressed="false">10 mm bit<br><span>10.20 mm bore</span></button>
+        </fieldset>
+
+        <div class="actions">
+          <button id="demoButton" type="button" class="primary" data-duration-ms="30000">Run 30 s judge demo</button>
+          <button id="resetButton" type="button" class="secondary">Reset view</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-status" aria-label="Demo progress">
+      <div class="status-row">
+        <span id="stageLabel">Ready: drag the thickness slider or run the judge demo.</span>
+        <span id="clockLabel">0.0 / 30.0 s</span>
+      </div>
+      <div class="progress-track"><div id="demoProgress" class="progress-bar"></div></div>
+    </section>
+
+    <section class="visual-grid">
+      <article class="panel wide">
+        <div class="panel-title">
+          <h2>Centering section</h2>
+          <span>shown in use orientation</span>
+        </div>
+        <svg id="centeringSvg" class="main-svg" viewBox="0 0 760 440" role="img" aria-labelledby="svgTitle svgDesc">
+          <title id="svgTitle">DowelAlign stepped centering cross-section</title>
+          <desc id="svgDesc">A symmetric stepped jig throat, a centered board, the selected drill bushing, and clearance annotations.</desc>
+          <defs>
+            <pattern id="boardHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="8" height="8" fill="#d9b06f"></rect>
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#a66f32" stroke-width="2"></line>
+            </pattern>
+          </defs>
+          <g id="sceneRoot"></g>
+        </svg>
+        <p class="note">The printable body STL is inverted from this use view so the stepped throat prints upward with no support material.</p>
+      </article>
+
+      <article class="panel">
+        <div class="panel-title">
+          <h2>Clearance stack</h2>
+          <span>top view, not to print scale</span>
+        </div>
+        <svg id="clearanceSvg" class="clearance-svg" viewBox="0 0 360 330" role="img" aria-label="Concentric drill, bore, barrel, and socket clearances">
+          <g id="clearanceRoot"></g>
+        </svg>
+      </article>
+
+      <aside class="panel proof-panel" aria-labelledby="proof-title">
+        <div class="panel-title">
+          <h2 id="proof-title">Live mechanical proof</h2>
+          <span>updated locally</span>
+        </div>
+        <div id="proofCard" class="proof-card" aria-live="polite">
+          Proof card loading.
+        </div>
+        <dl class="fact-list">
+          <div><dt>Body socket</dt><dd>16.50 mm diameter</dd></div>
+          <div><dt>Bushing barrel</dt><dd>16.00 mm diameter</dd></div>
+          <div><dt>Slip clearance</dt><dd>0.25 mm per side</dd></div>
+          <div><dt>Snap ridge compression</dt><dd>0.20 mm per side</dd></div>
+          <div><dt>Print orientation</dt><dd>flat flange at z = 0</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="panel explanation">
+      <h2>What the demo proves</h2>
+      <ol>
+        <li>The reference cheeks are mirrored about the center plane, so the board centerline remains fixed as thickness changes.</li>
+        <li>The bore is intentionally larger than the drill bit by 0.20 mm on diameter, not by an implied or guessed amount.</li>
+        <li>The bushing barrel is smaller than the body socket by 0.25 mm on radius, so insertion is a slip fit before the snap ridge engages.</li>
+        <li>The printable plate orients every bushing vertically with its flat flange on z = 0 and keeps every part separate on the plate.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>Offline SVG companion. No network calls, fonts, analytics, or external packages.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

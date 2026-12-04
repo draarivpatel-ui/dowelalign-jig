@@ -1,0 +1,704 @@
+{
+  "ascii_only": true,
+  "boolean_modeling_policy": {
+    "boolean_union_overlap_count": 0,
+    "construction_method": "conforming heightfield cells and closed revolved annular profiles; no overlapping positive solids are unioned",
+    "duplicate_or_intersecting_parts_in_print_plate": 0
+  },
+  "centering_system": {
+    "board_thickness_range_mm": [
+      12.0,
+      38.0
+    ],
+    "centerline_error_by_construction_mm": 0.0,
+    "edge_seating_note": "The central seating corridor is clear; no cross pin, rib, or boss protrudes into the board-edge seating path.",
+    "edge_seating_protrusion_count": 0,
+    "fit_clearance_per_side_mm": 0.15,
+    "nominal_step_increment_mm": 1.0,
+    "reference_half_gaps_mm": [
+      6.15,
+      6.65,
+      7.15,
+      7.65,
+      8.15,
+      8.65,
+      9.15,
+      9.65,
+      10.15,
+      10.65,
+      11.15,
+      11.65,
+      12.15,
+      12.65,
+      13.15,
+      13.65,
+      14.15,
+      14.65,
+      15.15,
+      15.65,
+      16.15,
+      16.65,
+      17.15,
+      17.65,
+      18.15,
+      18.65,
+      19.15
+    ],
+    "steps": [
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -6.15,
+        "nominal_board_thickness_mm": 12.0,
+        "reference_gap_total_mm": 12.3,
+        "reference_half_gap_mm": 6.15,
+        "right_reference_y_mm": 6.15,
+        "vertical_reference_band_mm": [
+          10.0,
+          10.8
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -6.65,
+        "nominal_board_thickness_mm": 13.0,
+        "reference_gap_total_mm": 13.3,
+        "reference_half_gap_mm": 6.65,
+        "right_reference_y_mm": 6.65,
+        "vertical_reference_band_mm": [
+          10.8,
+          11.6
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -7.15,
+        "nominal_board_thickness_mm": 14.0,
+        "reference_gap_total_mm": 14.3,
+        "reference_half_gap_mm": 7.15,
+        "right_reference_y_mm": 7.15,
+        "vertical_reference_band_mm": [
+          11.6,
+          12.4
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -7.65,
+        "nominal_board_thickness_mm": 15.0,
+        "reference_gap_total_mm": 15.3,
+        "reference_half_gap_mm": 7.65,
+        "right_reference_y_mm": 7.65,
+        "vertical_reference_band_mm": [
+          12.4,
+          13.2
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -8.15,
+        "nominal_board_thickness_mm": 16.0,
+        "reference_gap_total_mm": 16.3,
+        "reference_half_gap_mm": 8.15,
+        "right_reference_y_mm": 8.15,
+        "vertical_reference_band_mm": [
+          13.2,
+          14.0
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -8.65,
+        "nominal_board_thickness_mm": 17.0,
+        "reference_gap_total_mm": 17.3,
+        "reference_half_gap_mm": 8.65,
+        "right_reference_y_mm": 8.65,
+        "vertical_reference_band_mm": [
+          14.0,
+          14.8
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -9.15,
+        "nominal_board_thickness_mm": 18.0,
+        "reference_gap_total_mm": 18.3,
+        "reference_half_gap_mm": 9.15,
+        "right_reference_y_mm": 9.15,
+        "vertical_reference_band_mm": [
+          14.8,
+          15.6
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -9.65,
+        "nominal_board_thickness_mm": 19.0,
+        "reference_gap_total_mm": 19.3,
+        "reference_half_gap_mm": 9.65,
+        "right_reference_y_mm": 9.65,
+        "vertical_reference_band_mm": [
+          15.6,
+          16.4
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -10.15,
+        "nominal_board_thickness_mm": 20.0,
+        "reference_gap_total_mm": 20.3,
+        "reference_half_gap_mm": 10.15,
+        "right_reference_y_mm": 10.15,
+        "vertical_reference_band_mm": [
+          16.4,
+          17.2
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -10.65,
+        "nominal_board_thickness_mm": 21.0,
+        "reference_gap_total_mm": 21.3,
+        "reference_half_gap_mm": 10.65,
+        "right_reference_y_mm": 10.65,
+        "vertical_reference_band_mm": [
+          17.2,
+          18.0
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -11.15,
+        "nominal_board_thickness_mm": 22.0,
+        "reference_gap_total_mm": 22.3,
+        "reference_half_gap_mm": 11.15,
+        "right_reference_y_mm": 11.15,
+        "vertical_reference_band_mm": [
+          18.0,
+          18.8
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -11.65,
+        "nominal_board_thickness_mm": 23.0,
+        "reference_gap_total_mm": 23.3,
+        "reference_half_gap_mm": 11.65,
+        "right_reference_y_mm": 11.65,
+        "vertical_reference_band_mm": [
+          18.8,
+          19.6
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -12.15,
+        "nominal_board_thickness_mm": 24.0,
+        "reference_gap_total_mm": 24.3,
+        "reference_half_gap_mm": 12.15,
+        "right_reference_y_mm": 12.15,
+        "vertical_reference_band_mm": [
+          19.6,
+          20.4
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -12.65,
+        "nominal_board_thickness_mm": 25.0,
+        "reference_gap_total_mm": 25.3,
+        "reference_half_gap_mm": 12.65,
+        "right_reference_y_mm": 12.65,
+        "vertical_reference_band_mm": [
+          20.4,
+          21.2
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -13.15,
+        "nominal_board_thickness_mm": 26.0,
+        "reference_gap_total_mm": 26.3,
+        "reference_half_gap_mm": 13.15,
+        "right_reference_y_mm": 13.15,
+        "vertical_reference_band_mm": [
+          21.2,
+          22.0
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -13.65,
+        "nominal_board_thickness_mm": 27.0,
+        "reference_gap_total_mm": 27.3,
+        "reference_half_gap_mm": 13.65,
+        "right_reference_y_mm": 13.65,
+        "vertical_reference_band_mm": [
+          22.0,
+          22.8
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -14.15,
+        "nominal_board_thickness_mm": 28.0,
+        "reference_gap_total_mm": 28.3,
+        "reference_half_gap_mm": 14.15,
+        "right_reference_y_mm": 14.15,
+        "vertical_reference_band_mm": [
+          22.8,
+          23.6
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -14.65,
+        "nominal_board_thickness_mm": 29.0,
+        "reference_gap_total_mm": 29.3,
+        "reference_half_gap_mm": 14.65,
+        "right_reference_y_mm": 14.65,
+        "vertical_reference_band_mm": [
+          23.6,
+          24.4
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -15.15,
+        "nominal_board_thickness_mm": 30.0,
+        "reference_gap_total_mm": 30.3,
+        "reference_half_gap_mm": 15.15,
+        "right_reference_y_mm": 15.15,
+        "vertical_reference_band_mm": [
+          24.4,
+          25.2
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -15.65,
+        "nominal_board_thickness_mm": 31.0,
+        "reference_gap_total_mm": 31.3,
+        "reference_half_gap_mm": 15.65,
+        "right_reference_y_mm": 15.65,
+        "vertical_reference_band_mm": [
+          25.2,
+          26.0
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -16.15,
+        "nominal_board_thickness_mm": 32.0,
+        "reference_gap_total_mm": 32.3,
+        "reference_half_gap_mm": 16.15,
+        "right_reference_y_mm": 16.15,
+        "vertical_reference_band_mm": [
+          26.0,
+          26.8
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -16.65,
+        "nominal_board_thickness_mm": 33.0,
+        "reference_gap_total_mm": 33.3,
+        "reference_half_gap_mm": 16.65,
+        "right_reference_y_mm": 16.65,
+        "vertical_reference_band_mm": [
+          26.8,
+          27.6
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -17.15,
+        "nominal_board_thickness_mm": 34.0,
+        "reference_gap_total_mm": 34.3,
+        "reference_half_gap_mm": 17.15,
+        "right_reference_y_mm": 17.15,
+        "vertical_reference_band_mm": [
+          27.6,
+          28.4
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -17.65,
+        "nominal_board_thickness_mm": 35.0,
+        "reference_gap_total_mm": 35.3,
+        "reference_half_gap_mm": 17.65,
+        "right_reference_y_mm": 17.65,
+        "vertical_reference_band_mm": [
+          28.4,
+          29.2
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -18.15,
+        "nominal_board_thickness_mm": 36.0,
+        "reference_gap_total_mm": 36.3,
+        "reference_half_gap_mm": 18.15,
+        "right_reference_y_mm": 18.15,
+        "vertical_reference_band_mm": [
+          29.2,
+          30.0
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -18.65,
+        "nominal_board_thickness_mm": 37.0,
+        "reference_gap_total_mm": 37.3,
+        "reference_half_gap_mm": 18.65,
+        "right_reference_y_mm": 18.65,
+        "vertical_reference_band_mm": [
+          30.0,
+          30.8
+        ]
+      },
+      {
+        "fit_clearance_per_side_mm": 0.15,
+        "left_reference_y_mm": -19.15,
+        "nominal_board_thickness_mm": 38.0,
+        "reference_gap_total_mm": 38.3,
+        "reference_half_gap_mm": 19.15,
+        "right_reference_y_mm": 19.15,
+        "vertical_reference_band_mm": [
+          30.8,
+          31.6
+        ]
+      }
+    ],
+    "symmetry_plane": "y = 0",
+    "type": "stepped-shoulder symmetric reference cheeks",
+    "vertical_step_rise_mm": 0.8
+  },
+  "coordinate_system": "right-handed, Z up in print orientation, dimensions in millimeters",
+  "generator": "cad/generate_dowelalign.py (Python standard library only)",
+  "generator_version": "1.0.0",
+  "honesty": {
+    "physical_print_claimed": false,
+    "required_photo_placeholders": [
+      "[INSERT REAL PRINTED PHOTO 1]",
+      "[INSERT REAL PRINTED PHOTO 2]",
+      "[INSERT REAL PRINTED PHOTO 3]"
+    ]
+  },
+  "parts": {
+    "bushings": [
+      {
+        "axis": "+Z in print orientation",
+        "barrel_radius_mm": 8.0,
+        "drill_bit_clearance_on_diameter_mm": 0.2,
+        "file": "dowelalign_bushing_6mm.stl",
+        "finished_bore_diameter_mm": 6.2,
+        "finished_bore_radius_mm": 3.1,
+        "flange_height_mm": 3.0,
+        "flange_knurl_amplitude_mm": 0.25,
+        "flange_nominal_radius_mm": 11.0,
+        "flat_flange_on_z0": true,
+        "mesh_statistics": {
+          "bbox_max_mm": [
+            11.25,
+            11.25,
+            15.4
+          ],
+          "bbox_min_mm": [
+            -11.25,
+            -11.25,
+            0.0
+          ],
+          "binary_stl_bytes": 105684,
+          "overall_dimensions_mm": [
+            22.5,
+            22.5,
+            15.4
+          ],
+          "surface_area_mm2": 1842.140128,
+          "triangles": 2112,
+          "vertices": 1056,
+          "volume_mm3": 3196.002917
+        },
+        "nominal_drill_mm": 6.0,
+        "snap_ridge_radius_mm": 8.45,
+        "total_height_mm": 15.4
+      },
+      {
+        "axis": "+Z in print orientation",
+        "barrel_radius_mm": 8.0,
+        "drill_bit_clearance_on_diameter_mm": 0.2,
+        "file": "dowelalign_bushing_8mm.stl",
+        "finished_bore_diameter_mm": 8.2,
+        "finished_bore_radius_mm": 4.1,
+        "flange_height_mm": 3.0,
+        "flange_knurl_amplitude_mm": 0.25,
+        "flange_nominal_radius_mm": 11.0,
+        "flat_flange_on_z0": true,
+        "mesh_statistics": {
+          "bbox_max_mm": [
+            11.25,
+            11.25,
+            15.4
+          ],
+          "bbox_min_mm": [
+            -11.25,
+            -11.25,
+            0.0
+          ],
+          "binary_stl_bytes": 105684,
+          "overall_dimensions_mm": [
+            22.5,
+            22.5,
+            15.4
+          ],
+          "surface_area_mm2": 1893.677269,
+          "triangles": 2112,
+          "vertices": 1056,
+          "volume_mm3": 2847.911766
+        },
+        "nominal_drill_mm": 8.0,
+        "snap_ridge_radius_mm": 8.45,
+        "total_height_mm": 15.4
+      },
+      {
+        "axis": "+Z in print orientation",
+        "barrel_radius_mm": 8.0,
+        "drill_bit_clearance_on_diameter_mm": 0.2,
+        "file": "dowelalign_bushing_10mm.stl",
+        "finished_bore_diameter_mm": 10.2,
+        "finished_bore_radius_mm": 5.1,
+        "flange_height_mm": 3.0,
+        "flange_knurl_amplitude_mm": 0.25,
+        "flange_nominal_radius_mm": 11.0,
+        "flat_flange_on_z0": true,
+        "mesh_statistics": {
+          "bbox_max_mm": [
+            11.25,
+            11.25,
+            15.4
+          ],
+          "bbox_min_mm": [
+            -11.25,
+            -11.25,
+            0.0
+          ],
+          "binary_stl_bytes": 105684,
+          "overall_dimensions_mm": [
+            22.5,
+            22.5,
+            15.4
+          ],
+          "surface_area_mm2": 1932.65701,
+          "triangles": 2112,
+          "vertices": 1056,
+          "volume_mm3": 2403.12863
+        },
+        "nominal_drill_mm": 10.0,
+        "snap_ridge_radius_mm": 8.45,
+        "total_height_mm": 15.4
+      }
+    ],
+    "dowelalign_body": {
+      "base_thickness_mm": 10.0,
+      "bushing_barrel_radius_mm": 8.0,
+      "bushing_to_body_radial_slip_clearance_mm": 0.25,
+      "file": "dowelalign_body.stl",
+      "footprint_xy_mm": [
+        [
+          -55.0,
+          55.0
+        ],
+        [
+          -28.0,
+          28.0
+        ]
+      ],
+      "lightening_pockets": [
+        {
+          "floor_z_mm": 16.4,
+          "x_range_mm": [
+            -46.0,
+            -18.0
+          ],
+          "y_range_mm": [
+            21.2,
+            26.0
+          ]
+        },
+        {
+          "floor_z_mm": 16.4,
+          "x_range_mm": [
+            18.0,
+            46.0
+          ],
+          "y_range_mm": [
+            21.2,
+            26.0
+          ]
+        },
+        {
+          "floor_z_mm": 16.4,
+          "x_range_mm": [
+            -46.0,
+            -18.0
+          ],
+          "y_range_mm": [
+            -26.0,
+            -21.2
+          ]
+        },
+        {
+          "floor_z_mm": 16.4,
+          "x_range_mm": [
+            18.0,
+            46.0
+          ],
+          "y_range_mm": [
+            -26.0,
+            -21.2
+          ]
+        }
+      ],
+      "mesh_statistics": {
+        "bbox_max_mm": [
+          55.0,
+          28.0,
+          31.6
+        ],
+        "bbox_min_mm": [
+          -55.0,
+          -28.0,
+          0.0
+        ],
+        "binary_stl_bytes": 594484,
+        "overall_dimensions_mm": [
+          110.0,
+          56.0,
+          31.6
+        ],
+        "surface_area_mm2": 30711.191978,
+        "triangles": 11888,
+        "vertices": 5944,
+        "volume_mm3": 122140.226684
+      },
+      "overall_dimensions_mm": [
+        110.0,
+        56.0,
+        31.6
+      ],
+      "print_orientation": "flat on z = 0 with the stepped throat open upward; flip the body over for use",
+      "snap_ridge_radial_compression_mm": 0.2,
+      "socket_center_xy_mm": [
+        0.0,
+        0.0
+      ],
+      "socket_diameter_mm": 16.5,
+      "socket_radius_mm": 8.25,
+      "socket_segments": 64
+    }
+  },
+  "print_settings": {
+    "dowelalign_body": {
+      "brim_mm": 4,
+      "infill_pattern": "gyroid",
+      "infill_percent": 35,
+      "layer_height_mm": 0.2,
+      "material": "PETG preferred, PLA+ acceptable",
+      "nozzle_mm": 0.4,
+      "orientation": "flat as modeled, stepped throat upward",
+      "perimeters": 4,
+      "top_bottom_layers": 5
+    },
+    "dowelalign_bushings": {
+      "brim_mm": 3,
+      "infill_pattern": "gyroid",
+      "infill_percent": 50,
+      "layer_height_mm": 0.12,
+      "material": "PETG",
+      "nozzle_mm": 0.4,
+      "orientation": "vertical, flat flange on z = 0",
+      "perimeters": 5,
+      "top_bottom_layers": 6
+    }
+  },
+  "project": "DowelAlign 6/8/10 self-centering dowel-joint drilling jig",
+  "units": "mm",
+  "zero_support_flat_plate": {
+    "all_parts_z_min_mm": 0.0,
+    "bytes": 154036,
+    "file": "dowelalign_zero_support_plate.3mf",
+    "format": "3MF core package with one model object per part",
+    "placements": {
+      "dowelalign_body": {
+        "bbox_max_mm": [
+          120.0,
+          66.0,
+          31.6
+        ],
+        "bbox_min_mm": [
+          10.0,
+          10.0,
+          0.0
+        ],
+        "translation_mm": [
+          65.0,
+          38.0,
+          0.0
+        ]
+      },
+      "dowelalign_bushing_10mm": {
+        "bbox_max_mm": [
+          101.25,
+          99.25,
+          15.4
+        ],
+        "bbox_min_mm": [
+          78.75,
+          76.75,
+          0.0
+        ],
+        "translation_mm": [
+          90.0,
+          88.0,
+          0.0
+        ]
+      },
+      "dowelalign_bushing_6mm": {
+        "bbox_max_mm": [
+          41.25,
+          99.25,
+          15.4
+        ],
+        "bbox_min_mm": [
+          18.75,
+          76.75,
+          0.0
+        ],
+        "translation_mm": [
+          30.0,
+          88.0,
+          0.0
+        ]
+      },
+      "dowelalign_bushing_8mm": {
+        "bbox_max_mm": [
+          71.25,
+          99.25,
+          15.4
+        ],
+        "bbox_min_mm": [
+          48.75,
+          76.75,
+          0.0
+        ],
+        "translation_mm": [
+          60.0,
+          88.0,
+          0.0
+        ]
+      }
+    },
+    "support_material_required": false
+  }
+}
