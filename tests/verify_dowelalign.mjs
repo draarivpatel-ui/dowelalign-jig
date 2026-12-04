@@ -212,7 +212,10 @@ test('required artifacts, dimensions metadata, and honest build policy exist', (
   assert.equal(dims.boolean_modeling_policy.boolean_union_overlap_count, 0);
   assert.equal(dims.boolean_modeling_policy.duplicate_or_intersecting_parts_in_print_plate, 0);
   assert.equal(dims.honesty.physical_print_claimed, false);
-  assert.equal(dims.centering_system.edge_seating_protrusion_count, 0);
+  assert.equal(dims.honesty.physical_fit_measured, false);
+  assert.equal(dims.centering_system.passive_centering_play_mm, 0);
+  assert.equal(dims.centering_system.centering_clearance_per_side_mm, 0);
+  assert.equal(dims.guide_system.unguided_gap_at_workpiece_mm, 0);
   assert.deepEqual(dims.centering_system.board_thickness_range_mm, [12, 38]);
 });
 
@@ -241,60 +244,83 @@ for (const spec of stlSpecs) {
   });
 }
 
-test('stepped body socket, centering cheeks, and zero-protrusion seating corridor are exact', () => {
+test('tapered positive-stop body geometry eliminates passive centering clearance', () => {
   const mesh = readBinaryStl('dowelalign_body.stl');
   const body = dims.parts.dowelalign_body;
-  assert.equal(body.socket_radius_mm, 8.25);
-  assert.equal(body.bushing_barrel_radius_mm, 8.0);
-  nearly(body.bushing_to_body_radial_slip_clearance_mm, 0.25, 1e-9, 'bushing radial clearance metadata');
-
-  const socketVertices = mesh.vertices.filter((v) => Math.abs(Math.hypot(v[0], v[1]) - 8.25) < 0.00005);
-  assert.ok(socketVertices.length >= 128, 'socket ring vertices missing');
-  assert.ok(socketVertices.some((v) => Math.abs(v[2]) < 0.001), 'socket opening at z = 0 missing');
-  assert.ok(socketVertices.some((v) => Math.abs(v[2] - 10) < 0.001), 'socket exit at z = 10 missing');
-
-  const gaps = dims.centering_system.reference_half_gaps_mm;
-  assert.equal(gaps.length, 27);
-  nearly(gaps[0], 6.15, 1e-9, 'minimum reference half gap');
-  nearly(gaps[gaps.length - 1], 19.15, 1e-9, 'maximum reference half gap');
-  for (const step of dims.centering_system.steps) {
-    nearly(step.left_reference_y_mm, -step.right_reference_y_mm, 1e-9, 'reference cheeks are not mirrored');
-    nearly(step.reference_gap_total_mm, step.nominal_board_thickness_mm + 0.3, 1e-9, 'fit clearance total');
+  const centering = dims.centering_system;
+  const guide = dims.guide_system;
+  assert.equal(body.socket_radius_mm, 8.12);
+  assert.equal(guide.bushing_barrel_radius_mm, 8.0);
+  nearly(guide.radial_sliding_clearance_mm, 0.12, 1e-9, 'bushing radial sliding clearance metadata');
+  assert.equal(centering.reference_half_gaps_mm, undefined, 'old fixed T-plus-clearance cheek table is still present');
+  assert.equal(centering.steps, undefined, 'old stepped passive centering stations are still present');
+  assert.equal(centering.continuous_thickness_envelope, true);
+  nearly(centering.taper_half_gap_rate_mm_per_mm, 1.0, 1e-9, 'taper half-gap rate');
+  nearly(centering.taper_angle_from_vertical_degrees, 45.0, 1e-9, 'taper angle');
+  nearly(centering.throat_bottom_z_mm, 12.0, 1e-9, 'throat bottom z');
+  nearly(centering.throat_bottom_half_gap_mm, 5.0, 1e-9, 'throat bottom half gap');
+  assert.deepEqual(centering.board_edge_plane_range_mm, [13, 26]);
+  assert.equal(centering.probe_points.length, 7);
+  for (const probe of centering.probe_points) {
+    nearly(probe.reference_half_gap_at_contact_mm, probe.nominal_board_thickness_mm / 2, 1e-9, 'contact half gap equals half thickness');
+    nearly(probe.board_edge_plane_z_mm, 7 + probe.nominal_board_thickness_mm / 2, 1e-9, 'positive-stop edge plane');
+    nearly(probe.centering_clearance_per_side_mm, 0, 1e-9, 'centering clearance');
+    assert.ok(probe.idealized_contact_length_per_cheek_mm > 68, 'idealized cheek contact length too small');
   }
-  const corridorBlockers = mesh.vertices.filter((v) => Math.abs(v[1]) < 6.0 && v[2] > 10.000001);
-  assert.equal(corridorBlockers.length, 0, 'vertices protrude into the central edge-seating corridor');
 
-  function referenceWallTriangles(y, z0, z1) {
-    let count = 0;
-    for (const face of mesh.faces) {
-      const points = face.map((index) => mesh.vertices[index]);
-      if (!points.every((point) => Math.abs(point[1] - y) < 0.0001)) continue;
-      const zAverage = (points[0][2] + points[1][2] + points[2][2]) / 3;
-      if (zAverage > z0 - 0.01 && zAverage < z1 + 0.01) count += 1;
+  const socketVertices = mesh.vertices.filter((v) => Math.abs(Math.hypot(v[0], v[1]) - 8.12) < 0.0001);
+  assert.ok(socketVertices.length >= 180, 'socket relief ring vertices missing');
+  assert.ok(socketVertices.filter((v) => Math.abs(v[2]) < 0.001).length >= 90, 'socket opening ring at z = 0 missing');
+
+  let positiveSlopeCount = 0;
+  let negativeSlopeCount = 0;
+  let positiveSlopeArea = 0;
+  let negativeSlopeArea = 0;
+  for (const face of mesh.faces) {
+    const normal = geometricNormal(mesh, face);
+    const length = vecLen(normal);
+    const nx = normal[0] / length;
+    const ny = normal[1] / length;
+    const nz = normal[2] / length;
+    if (Math.abs(nx) < 0.001 && Math.abs(Math.abs(ny) - Math.SQRT1_2) < 0.002 && Math.abs(nz - Math.SQRT1_2) < 0.002) {
+      if (ny > 0) {
+        positiveSlopeCount += 1;
+        positiveSlopeArea += length / 2;
+      } else {
+        negativeSlopeCount += 1;
+        negativeSlopeArea += length / 2;
+      }
     }
-    return count;
   }
-  for (const stepIndex of [0, 13, 26]) {
-    const step = dims.centering_system.steps[stepIndex];
-    const z0 = step.vertical_reference_band_mm[0];
-    const z1 = step.vertical_reference_band_mm[1];
-    assert.ok(referenceWallTriangles(step.left_reference_y_mm, z0, z1) >= 6, 'left reference wall missing for step ' + stepIndex);
-    assert.ok(referenceWallTriangles(step.right_reference_y_mm, z0, z1) >= 6, 'right reference wall missing for step ' + stepIndex);
-  }
+  assert.ok(positiveSlopeCount >= 20, 'positive tapered cheek triangles missing');
+  assert.ok(negativeSlopeCount >= 20, 'negative tapered cheek triangles missing');
+  assert.ok(positiveSlopeArea > 1500, 'positive tapered cheek area too small');
+  assert.ok(negativeSlopeArea > 1500, 'negative tapered cheek area too small');
+  nearly(positiveSlopeArea, negativeSlopeArea, positiveSlopeArea * 0.001, 'mirrored tapered cheek areas');
+
+  const taperPlaneVertices = mesh.vertices.filter((v) => Math.abs((Math.abs(v[1]) - v[2]) + 7) < 0.0001 && v[2] >= 11.999 && v[2] <= 30.001);
+  assert.ok(taperPlaneVertices.length >= 60, 'exact tapered positive-stop plane vertices missing');
+  assert.ok(Math.min(...taperPlaneVertices.map((v) => v[0])) <= -39.999, 'tapered cheeks do not span the negative x end');
+  assert.ok(Math.max(...taperPlaneVertices.map((v) => v[0])) >= 39.999, 'tapered cheeks do not span the positive x end');
+  assert.ok(taperPlaneVertices.some((v) => Math.abs(v[2] - 12) < 0.001 && Math.abs(Math.abs(v[1]) - 5) < 0.001), 'narrow positive-stop throat bottom missing');
+  assert.ok(taperPlaneVertices.some((v) => Math.abs(v[2] - 30) < 0.001 && Math.abs(Math.abs(v[1]) - 23) < 0.001), 'wide positive-stop throat opening missing');
 });
 
 for (const spec of stlSpecs.filter((item) => item.kind === 'bushing')) {
-  test(spec.file + ' has exact +0.20 mm drill clearance and vertical z-axis print orientation', () => {
+  test(spec.file + ' has exact +0.20 mm drill clearance and follower geometry', () => {
     const mesh = readBinaryStl(spec.file);
     const expectedRadius = spec.bore / 2;
     const radii = mesh.vertices.map((v) => Math.hypot(v[0], v[1]));
     const minRadius = Math.min(...radii);
     nearly(minRadius * 2, spec.bore, 0.002, 'measured bore diameter');
     nearly(spec.bore - spec.nominal, 0.2, 1e-9, 'drill-bit clearance on diameter');
+    assert.ok(spec.metadata.barrel_wall_at_bore_mm >= 1.5, 'bushing bore wall is below 1.5 mm');
     const boreRingVertices = mesh.vertices.filter((v) => Math.abs(Math.hypot(v[0], v[1]) - expectedRadius) < 0.0001);
     assert.ok(boreRingVertices.length >= 192, 'insufficient exact bore ring vertices');
     const flatFlangeTriangles = mesh.rawTriangles.filter((tri) => tri.every((p) => Math.abs(p[2]) < 0.0001));
     assert.ok(flatFlangeTriangles.length >= 180, 'flat flange triangles at z = 0 missing');
+    const flatTipTriangles = mesh.rawTriangles.filter((tri) => tri.every((p) => Math.abs(p[2] - spec.metadata.total_height_mm) < 0.0001));
+    assert.ok(flatTipTriangles.length >= 180, 'flat follower tip triangles missing');
     const barrelVertices = mesh.vertices.filter((v) => Math.abs(Math.hypot(v[0], v[1]) - 8.0) < 0.0001);
     assert.ok(barrelVertices.length >= 192, 'exact 8.00 mm barrel radius ring missing');
     const flangeHeight = spec.metadata.flange_height_mm;
@@ -307,36 +333,62 @@ for (const spec of stlSpecs.filter((item) => item.kind === 'bushing')) {
     const aboveFlangeRadii = mesh.vertices
       .filter((v) => v[2] > flangeHeight + 0.0001)
       .map((v) => Math.hypot(v[0], v[1]));
-    assert.ok(Math.max(...aboveFlangeRadii) <= 8.0001, 'snap ridge or other oversized barrel feature is still present');
+    assert.ok(Math.max(...aboveFlangeRadii) <= 8.0001, 'snap ridge or other oversized barrel feature is present');
     const report = inspectMesh(mesh);
     nearly(report.mins[2], 0, 0.0001, 'minimum z');
     nearly(report.maxs[2], spec.metadata.total_height_mm, 0.0001, 'maximum z');
   });
 }
 
-test('installed bushings have zero protrusion into the board-seating corridor', () => {
-  const socketDepth = dims.parts.dowelalign_body.base_thickness_mm;
-  const stepData = dims.centering_system.steps;
-  assert.equal(stepData.length, 27);
+test('sliding follower guide covers every tapered seating depth with zero nominal unguided gap', () => {
+  const guide = dims.guide_system;
+  assert.equal(guide.unguided_gap_at_workpiece_mm, 0);
+  assert.equal(guide.required_tip_travel_mm, 13);
+  assert.equal(guide.barrel_projection_past_flange_mm, 29);
+  assert.equal(guide.travel_reserve_beyond_deepest_edge_mm, 3);
+  assert.equal(guide.socket_guided_length_mm, 12);
+  assert.ok(guide.radial_sliding_clearance_mm < 0.15, 'radial bushing play was not reduced below 0.15 mm');
+  assert.ok(guide.radial_sliding_clearance_mm >= 0.05, 'sliding clearance is implausibly tight for an unmeasured FDM prototype');
+  nearly(guide.residual_bushing_center_shift_allowance_mm, guide.radial_sliding_clearance_mm, 1e-9, 'residual center shift allowance');
+  for (const probe of dims.centering_system.probe_points) {
+    assert.ok(guide.barrel_projection_past_flange_mm - probe.board_edge_plane_z_mm >= 3, 'follower lacks 3 mm travel reserve for a ' + probe.nominal_board_thickness_mm + ' mm board');
+  }
   for (const spec of stlSpecs.filter((item) => item.kind === 'bushing')) {
     const mesh = readBinaryStl(spec.file);
     const flangeHeight = spec.metadata.flange_height_mm;
     const maxInsertionDepth = Math.max(...mesh.vertices.map((v) => v[2] - flangeHeight));
     nearly(maxInsertionDepth, spec.metadata.barrel_projection_past_flange_mm, 0.0001, spec.file + ' barrel projection');
-    assert.ok(maxInsertionDepth < socketDepth, spec.file + ' reaches beyond the socket exit plane');
-    for (const step of stepData) {
-      const seatingFloorDepth = step.vertical_reference_band_mm[0];
-      const protrusion = Math.max(0, maxInsertionDepth - seatingFloorDepth);
-      assert.equal(protrusion, 0, spec.file + ' protrudes into the seating corridor for a ' + step.nominal_board_thickness_mm + ' mm board');
-    }
-    const shallowestFloor = Math.min(...stepData.map((step) => step.vertical_reference_band_mm[0]));
-    nearly(shallowestFloor - maxInsertionDepth, spec.metadata.socket_end_clearance_mm, 0.0001, spec.file + ' socket-end clearance');
-    assert.ok(spec.metadata.continuous_bore_guide_length_mm >= 15.0, spec.file + ' continuous bore guide length was not preserved');
+    assert.ok(spec.metadata.continuous_bore_guide_length_mm >= 30.0, spec.file + ' continuous bore guide length is too short');
     const boreRadius = spec.bore / 2;
     for (const z of [0, flangeHeight, spec.metadata.total_height_mm]) {
       const ringCount = mesh.vertices.filter((v) => Math.abs(v[2] - z) < 0.0001 && Math.abs(Math.hypot(v[0], v[1]) - boreRadius) < 0.0001).length;
       assert.ok(ringCount >= 90, spec.file + ' bore is interrupted at z = ' + z);
     }
+  }
+});
+
+test('all parts preserve support-free flat printing and nominal walls of at least 1.5 mm', () => {
+  const body = dims.parts.dowelalign_body;
+  assert.ok(body.minimum_nominal_wall_mm >= 1.5, 'body minimum wall below 1.5 mm');
+  nearly(body.minimum_outer_side_wall_at_top_mm, 5.0, 1e-9, 'body top side wall');
+  for (const spec of stlSpecs) {
+    if (spec.kind === 'bushing') assert.ok(spec.metadata.barrel_wall_at_bore_mm >= 1.5, spec.file + ' bore wall below 1.5 mm');
+    const mesh = readBinaryStl(spec.file);
+    let downFacingCount = 0;
+    let downFacingArea = 0;
+    for (const face of mesh.faces) {
+      const normal = geometricNormal(mesh, face);
+      const length = vecLen(normal);
+      const points = face.map((index) => mesh.vertices[index]);
+      const zAverage = (points[0][2] + points[1][2] + points[2][2]) / 3;
+      if (normal[2] / length < -0.999999 && zAverage > 0.01) {
+        downFacingCount += 1;
+        downFacingArea += length / 2;
+      }
+    }
+    assert.equal(downFacingCount, 0, spec.file + ' has horizontal down-facing triangles above the bed, area ' + downFacingArea);
+    const report = inspectMesh(mesh);
+    nearly(report.mins[2], 0, 0.0001, spec.file + ' minimum z');
   }
 });
 
@@ -469,6 +521,23 @@ test('zero-support flat plate is a valid non-overlapping 3MF package', () => {
   }
 });
 
+test('CAD renders and social preview exist with required dimensions and nonzero content', () => {
+  function pngSize(file) {
+    const data = fs.readFileSync(path.join(root, file));
+    assert.ok(data.length > 20000, file + ' is implausibly small');
+    assert.equal(data.readUInt32BE(0), 0x89504e47, file + ' is not a PNG');
+    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20), bytes: data.length };
+  }
+  for (const file of ['docs/render_hero_cad.png', 'docs/render_plate_cad.png']) {
+    const render = pngSize(file);
+    assert.equal(render.width, 1400, file + ' width');
+    assert.equal(render.height, 900, file + ' height');
+  }
+  const social = pngSize('docs/og-preview.png');
+  assert.equal(social.width, 1200);
+  assert.equal(social.height, 630);
+});
+
 test('offline companion has explicit buttons, a 30 second demo, and a polite live proof card', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -495,6 +564,10 @@ test('upload copy keeps exactly three honest real-photo placeholders', () => {
 test('text deliverables are ASCII-only and use no em or en dashes', () => {
   const files = [
     'cad/generate_dowelalign.py',
+    'cad/render_cad.py',
+    'cad/annotate_cad_renders.py',
+    'cad/render_social_preview.py',
+    'cad/requirements.txt',
     'cad/dimensions.json',
     'index.html',
     'styles.css',

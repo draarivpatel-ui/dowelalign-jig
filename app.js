@@ -3,6 +3,7 @@
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var DEMO_MS = 30000;
+  var SCALE = 8;
   var state = {
     thickness: 19,
     dowel: 6,
@@ -41,32 +42,29 @@
     return dowel + 0.2;
   }
 
-  function nearestStep(thickness) {
-    var stepped = 12 + Math.round(thickness - 12);
-    return Math.max(12, Math.min(38, stepped));
+  function edgeZ(thickness) {
+    return 7 + thickness / 2;
   }
 
-  function stepDepth(step) {
-    return ((step - 12) / 2) * 12;
+  function screenY(z) {
+    return 48 + z * SCALE;
   }
 
-  function centerX(width) {
-    return 380 - width / 2;
+  function taperHalfWidthAtZ(z) {
+    return (z - 7) * SCALE;
   }
 
   function boardVisual(thickness) {
-    var step = nearestStep(thickness);
-    var width = thickness * 7;
-    var nominalDepth = stepDepth(step);
-    var top = 118 + Math.min(150, nominalDepth);
+    var z = edgeZ(thickness);
+    var width = thickness * SCALE;
+    var top = screenY(z);
     return {
-      step: step,
+      z: z,
       width: width,
-      x: centerX(width),
+      x: 380 - width / 2,
       top: top,
-      bottom: 382,
-      gap: step + 0.3,
-      sideClearance: 0.15
+      bottom: 392,
+      reserve: 29 - z
     };
   }
 
@@ -81,109 +79,90 @@
     return node;
   }
 
-  function steppedPath(sign) {
-    var xCenter = 380;
-    var scale = 7;
-    var baseY = 112;
-    var stepHeight = 6;
-    var widths = [];
-    var i;
-    for (i = 0; i < 27; i += 1) widths.push((6.15 + i * 0.5) * scale);
-    var points = [];
-    if (sign < 0) {
-      points.push([xCenter - widths[26], 352]);
-      points.push([xCenter - widths[26], baseY + 26 * stepHeight]);
-      for (i = 26; i >= 1; i -= 1) {
-        points.push([xCenter - widths[i - 1], baseY + i * stepHeight]);
-        points.push([xCenter - widths[i - 1], baseY + (i - 1) * stepHeight]);
-      }
-      points.push([xCenter - widths[0], baseY]);
-      points.push([xCenter - 29 * scale, baseY]);
-      points.push([xCenter - 29 * scale, 352]);
-    } else {
-      points.push([xCenter + widths[26], 352]);
-      points.push([xCenter + widths[26], baseY + 26 * stepHeight]);
-      for (i = 26; i >= 1; i -= 1) {
-        points.push([xCenter + widths[i - 1], baseY + i * stepHeight]);
-        points.push([xCenter + widths[i - 1], baseY + (i - 1) * stepHeight]);
-      }
-      points.push([xCenter + widths[0], baseY]);
-      points.push([xCenter + 29 * scale, baseY]);
-      points.push([xCenter + 29 * scale, 352]);
-    }
-    return points.map(function (p) { return p.join(','); }).join(' ');
+  function taperPath(sign) {
+    var center = 380;
+    var outer = sign < 0 ? 176 : 584;
+    var topZ = 12;
+    var bottomZ = 30;
+    var topY = screenY(topZ);
+    var bottomY = screenY(bottomZ);
+    var innerTop = center + sign * taperHalfWidthAtZ(topZ);
+    var innerBottom = center + sign * taperHalfWidthAtZ(bottomZ);
+    return [
+      [outer, 70],
+      [outer, 392],
+      [innerBottom, 392],
+      [innerBottom, bottomY],
+      [innerTop, topY],
+      [innerTop, 70]
+    ].map(function (p) { return p.join(','); }).join(' ');
   }
 
   function drawStaticScene() {
     sceneRoot.textContent = '';
     sceneRoot.appendChild(el('rect', { x: 0, y: 0, width: 760, height: 440, fill: 'transparent' }));
 
-    var bridge = el('rect', {
-      x: 176, y: 58, width: 408, height: 54, rx: 8,
+    sceneRoot.appendChild(el('rect', {
+      x: 176, y: 52, width: 408, height: 56, rx: 8,
       fill: '#5f7f98', stroke: '#36536a', 'stroke-width': 2
-    });
-    sceneRoot.appendChild(bridge);
+    }));
 
-    var left = el('polygon', {
-      points: steppedPath(-1),
+    sceneRoot.appendChild(el('polygon', {
+      points: taperPath(-1),
       fill: '#6f91aa', stroke: '#36536a', 'stroke-width': 2, 'stroke-linejoin': 'round'
-    });
-    var right = el('polygon', {
-      points: steppedPath(1),
+    }));
+    sceneRoot.appendChild(el('polygon', {
+      points: taperPath(1),
       fill: '#6f91aa', stroke: '#36536a', 'stroke-width': 2, 'stroke-linejoin': 'round'
-    });
-    sceneRoot.appendChild(left);
-    sceneRoot.appendChild(right);
+    }));
 
-    addText(sceneRoot, 183, 45, 'stepped reference cheek', 'svg-small', 'start');
-    addText(sceneRoot, 577, 45, 'mirrored about y = 0', 'svg-small', 'end');
+    addText(sceneRoot, 183, 43, '45 degree positive-stop cheek', 'svg-small', 'start');
+    addText(sceneRoot, 577, 43, 'mirrored taper', 'svg-small', 'end');
 
     var board = el('rect', {
       id: 'boardRect',
-      x: 280, y: 130, width: 200, height: 252, rx: 3,
+      x: 280, y: 170, width: 200, height: 220, rx: 3,
       fill: 'url(#boardHatch)', stroke: '#8a5a24', 'stroke-width': 2
     });
     sceneRoot.appendChild(board);
 
     var center = el('line', {
       x1: 380, y1: 28, x2: 380, y2: 408,
-      class: 'svg-centerline'
+      class: 'svg-centerline',
+      id: 'centerLine'
     });
-    center.setAttribute('id', 'centerLine');
     sceneRoot.appendChild(center);
     addText(sceneRoot, 390, 34, 'fixed center plane', 'svg-small', 'start');
 
     var bushing = el('g', { id: 'bushingGroup' });
     bushing.appendChild(el('rect', {
-      x: 318, y: 25, width: 124, height: 36, rx: 7,
+      id: 'followerFlange', x: 300, y: 28, width: 160, height: 28, rx: 7,
       fill: '#24495f', stroke: '#102b3b', 'stroke-width': 2
     }));
     bushing.appendChild(el('rect', {
-      x: 330, y: 61, width: 100, height: 51, rx: 5,
+      id: 'followerBarrel', x: 332, y: 56, width: 96, height: 110,
       fill: '#315f79', stroke: '#102b3b', 'stroke-width': 2
     }));
     bushing.appendChild(el('rect', {
-      id: 'boreRect', x: 364, y: 31, width: 32, height: 81, rx: 15,
+      id: 'boreRect', x: 364, y: 34, width: 32, height: 132, rx: 15,
       fill: '#eaf7ff', stroke: '#0f6f66', 'stroke-width': 2
     }));
     sceneRoot.appendChild(bushing);
 
-    var drillLine = el('line', {
-      x1: 380, y1: 20, x2: 380, y2: 380,
+    sceneRoot.appendChild(el('line', {
+      x1: 380, y1: 20, x2: 380, y2: 390,
       stroke: '#0f6f66', 'stroke-width': 2, 'stroke-dasharray': '3 4'
-    });
-    sceneRoot.appendChild(drillLine);
+    }));
 
-    var throatLabel = addText(sceneRoot, 380, 414, 'symmetric stepped throat: narrow near bridge, wide at mouth', 'svg-small');
+    var throatLabel = addText(sceneRoot, 380, 418, 'straight tapered throat with no fixed-width clearance gap', 'svg-small');
     throatLabel.setAttribute('id', 'throatLabel');
 
-    var boardWidthText = addText(sceneRoot, 380, 397, '', 'svg-label');
+    var boardWidthText = addText(sceneRoot, 380, 401, '', 'svg-label');
     boardWidthText.setAttribute('id', 'boardWidthText');
 
-    var contactLeft = el('circle', { id: 'contactLeft', r: 6, fill: '#d43d3d', stroke: '#fff', 'stroke-width': 2 });
-    var contactRight = el('circle', { id: 'contactRight', r: 6, fill: '#d43d3d', stroke: '#fff', 'stroke-width': 2 });
-    sceneRoot.appendChild(contactLeft);
-    sceneRoot.appendChild(contactRight);
+    sceneRoot.appendChild(el('circle', { id: 'contactLeft', r: 6, fill: '#d43d3d', stroke: '#fff', 'stroke-width': 2 }));
+    sceneRoot.appendChild(el('circle', { id: 'contactRight', r: 6, fill: '#d43d3d', stroke: '#fff', 'stroke-width': 2 }));
+    sceneRoot.appendChild(el('line', { id: 'followerTipLine', x1: 316, x2: 444, y1: 0, y2: 0, stroke: '#d43d3d', 'stroke-width': 3, 'stroke-dasharray': '7 4' }));
   }
 
   function drawStaticClearance() {
@@ -194,10 +173,10 @@
     var cy = 158;
     var scale = 9;
     var rings = [
-      { id: 'bitCircle', radius: 3 * scale, fill: '#d9f0ec', stroke: '#0f6f66', label: 'drill bit' },
-      { id: 'boreCircle', radius: 3.1 * scale, fill: 'none', stroke: '#d43d3d', label: 'bore' },
-      { id: 'barrelCircle', radius: 8 * scale, fill: 'none', stroke: '#315f79', label: 'barrel' },
-      { id: 'socketCircle', radius: 8.25 * scale, fill: 'none', stroke: '#9f5a12', label: 'socket' }
+      { id: 'bitCircle', radius: 3 * scale, fill: '#d9f0ec', stroke: '#0f6f66' },
+      { id: 'boreCircle', radius: 3.1 * scale, fill: 'none', stroke: '#d43d3d' },
+      { id: 'barrelCircle', radius: 8 * scale, fill: 'none', stroke: '#315f79' },
+      { id: 'socketCircle', radius: 8.12 * scale, fill: 'none', stroke: '#9f5a12' }
     ];
     rings.forEach(function (ring) {
       clearanceRoot.appendChild(el('circle', {
@@ -206,8 +185,8 @@
         'stroke-dasharray': ring.id === 'bitCircle' ? 'none' : '5 4'
       }));
     });
-    clearanceRoot.appendChild(el('line', { x1: cx, y1: cy, x2: cx + 8.25 * scale, y2: cy, stroke: '#24303d', 'stroke-width': 1.4 }));
-    addText(clearanceRoot, cx + 42, cy - 6, 'r = 8.25 mm socket', 'svg-small', 'start');
+    clearanceRoot.appendChild(el('line', { x1: cx, y1: cy, x2: cx + 8.12 * scale, y2: cy, stroke: '#24303d', 'stroke-width': 1.4 }));
+    addText(clearanceRoot, cx + 42, cy - 6, 'r = 8.12 mm socket', 'svg-small', 'start');
     var caption = addText(clearanceRoot, 180, 314, '', 'svg-small');
     caption.setAttribute('id', 'clearanceCaption');
   }
@@ -226,31 +205,38 @@
     boreRect.setAttribute('x', 380 - boreWidth / 2);
     boreRect.setAttribute('width', boreWidth);
 
-    var halfBoard = visual.width / 2;
-    var contactY = Math.max(126, visual.top + 3);
-    var leftContact = document.getElementById('contactLeft');
-    var rightContact = document.getElementById('contactRight');
-    leftContact.setAttribute('cx', 380 - halfBoard);
-    leftContact.setAttribute('cy', contactY);
-    rightContact.setAttribute('cx', 380 + halfBoard);
-    rightContact.setAttribute('cy', contactY);
+    var tipY = screenY(visual.z);
+    var flangeY = tipY - 29 * SCALE - 20;
+    var clampedFlangeY = Math.min(44, flangeY);
+    var barrelTop = clampedFlangeY + 26;
+    document.getElementById('followerFlange').setAttribute('y', clampedFlangeY);
+    document.getElementById('followerBarrel').setAttribute('y', barrelTop);
+    document.getElementById('followerBarrel').setAttribute('height', Math.max(8, tipY - barrelTop));
+    boreRect.setAttribute('y', clampedFlangeY + 5);
+    boreRect.setAttribute('height', Math.max(12, tipY - clampedFlangeY - 5));
+    document.getElementById('followerTipLine').setAttribute('y1', tipY);
+    document.getElementById('followerTipLine').setAttribute('y2', tipY);
 
-    document.getElementById('boardWidthText').textContent = 'board ' + fmt(state.thickness, 1) + ' mm, nearest molded gap ' + fmt(visual.gap, 1) + ' mm';
+    var halfBoard = visual.width / 2;
+    document.getElementById('contactLeft').setAttribute('cx', 380 - halfBoard);
+    document.getElementById('contactLeft').setAttribute('cy', tipY);
+    document.getElementById('contactRight').setAttribute('cx', 380 + halfBoard);
+    document.getElementById('contactRight').setAttribute('cy', tipY);
+
+    document.getElementById('boardWidthText').textContent = 'board ' + fmt(state.thickness, 1) + ' mm, edge plane z = ' + fmt(visual.z, 1) + ' mm, follower reserve ' + fmt(visual.reserve, 1) + ' mm';
     thicknessOutput.value = fmt(state.thickness, 1) + ' mm';
 
     var bitCircle = document.getElementById('bitCircle');
     var boreCircle = document.getElementById('boreCircle');
     bitCircle.setAttribute('r', state.dowel * 4.5);
     boreCircle.setAttribute('r', bore * 4.5);
-    document.getElementById('clearanceCaption').textContent = fmt(state.dowel, 0) + '.00 mm bit inside ' + fmt(bore, 2) + ' mm bore: +0.20 mm on diameter';
+    document.getElementById('clearanceCaption').textContent = fmt(state.dowel, 0) + '.00 mm bit inside ' + fmt(bore, 2) + ' mm bore, +0.20 mm on diameter';
 
-    var delta = Math.abs(state.thickness - visual.step);
-    var fitText = delta < 0.01 ? 'exact nominal step' : 'nearest molded step is ' + fmt(delta, 1) + ' mm away';
     proofCard.innerHTML = [
-      '<strong>Centerline proof:</strong> the left and right contact points are mirrored at x = -' + fmt(state.thickness / 2, 2) + ' mm and x = +' + fmt(state.thickness / 2, 2) + ' mm, so the center remains at 0.00 mm.',
-      '<br><strong>Shoulder fit:</strong> nearest molded nominal is ' + fmt(visual.step, 0) + ' mm; modeled gap is ' + fmt(visual.gap, 2) + ' mm with 0.15 mm side clearance (' + fitText + ').',
-      '<br><strong>Drill clearance:</strong> ' + fmt(state.dowel, 0) + '.00 mm bit, ' + fmt(bore, 2) + ' mm bore, +0.20 mm on diameter.',
-      '<br><strong>Insert fit:</strong> 8.00 mm barrel radius in an 8.25 mm socket radius gives 0.25 mm radial slip clearance; the tip is recessed 0.40 mm behind the shallowest seating floor.'
+      '<strong>Centerline proof.</strong> The left and right wedge contact points are mirrored at y = -' + fmt(state.thickness / 2, 2) + ' mm and y = +' + fmt(state.thickness / 2, 2) + ' mm, so the center remains at 0.00 mm.',
+      '<br><strong>Positive-stop proof.</strong> The modeled cheek gap at contact is exactly ' + fmt(state.thickness, 2) + ' mm. There is no fixed T-plus-clearance passive gap.',
+      '<br><strong>Follower proof.</strong> The edge plane is z = ' + fmt(visual.z, 2) + ' mm. The 29 mm follower barrel reaches it with ' + fmt(visual.reserve, 2) + ' mm of travel reserve, and the flat follower face gives a nominal 0.00 mm unguided air gap.',
+      '<br><strong>Remaining CAD clearance.</strong> The barrel radius is 8.00 mm in an 8.12 mm socket radius, leaving 0.12 mm radial sliding allowance. Printed fit and hole accuracy are not physically measured yet.'
     ].join('');
   }
 
@@ -271,12 +257,12 @@
   }
 
   function phaseFor(elapsed) {
-    if (elapsed < 5000) return { name: 'Phase 1: thin-board centering', thickness: 12 + (elapsed / 5000) * 7, dowel: 6 };
-    if (elapsed < 10000) return { name: 'Phase 2: standard shelf-board centering', thickness: 19 + ((elapsed - 5000) / 5000) * 6, dowel: 8 };
-    if (elapsed < 15000) return { name: 'Phase 3: thick-board centering', thickness: 25 + ((elapsed - 10000) / 5000) * 13, dowel: 10 };
-    if (elapsed < 20000) return { name: 'Phase 4: bore clearance proof', thickness: 19, dowel: 6 + Math.floor((elapsed - 15000) / 1700) * 2 };
-    if (elapsed < 25000) return { name: 'Phase 5: slip fit and recessed barrel proof', thickness: 25, dowel: 10 };
-    return { name: 'Phase 6: return to the common 19 mm case', thickness: 38 - ((elapsed - 25000) / 5000) * 19, dowel: 8 };
+    if (elapsed < 5000) return { name: 'Phase 1 - thin-board wedging', thickness: 12 + (elapsed / 5000) * 7, dowel: 6 };
+    if (elapsed < 10000) return { name: 'Phase 2 - standard shelf-board wedging', thickness: 19 + ((elapsed - 5000) / 5000) * 6, dowel: 8 };
+    if (elapsed < 15000) return { name: 'Phase 3 - thick-board wedging', thickness: 25 + ((elapsed - 10000) / 5000) * 13, dowel: 10 };
+    if (elapsed < 20000) return { name: 'Phase 4 - bore clearance proof', thickness: 19, dowel: 6 + Math.floor((elapsed - 15000) / 1700) * 2 };
+    if (elapsed < 25000) return { name: 'Phase 5 - follower travel proof', thickness: 25, dowel: 10 };
+    return { name: 'Phase 6 - return to the common 19 mm case', thickness: 38 - ((elapsed - 25000) / 5000) * 19, dowel: 8 };
   }
 
   function updateDemo(elapsed) {
@@ -296,10 +282,10 @@
     demoButton.textContent = 'Run 30 s judge demo';
     clockLabel.textContent = '30.0 / 30.0 s';
     demoProgress.style.width = '100%';
-    stageLabel.textContent = 'Demo complete: centerline, clearances, and print orientation reviewed.';
+    stageLabel.textContent = 'Demo complete. Centering, follower travel, clearances, and print orientation reviewed.';
     setThickness(state.saved.thickness);
     setDowel(state.saved.dowel);
-    proofCard.innerHTML += '<br><strong>30 s demo complete:</strong> all checks ran locally in this offline page; no physical print is claimed.';
+    proofCard.innerHTML += '<br><strong>30 s demo complete.</strong> All checks ran locally in this offline page. No physical print is claimed.';
   }
 
   function demoTick(now) {
@@ -338,7 +324,7 @@
 
   function resetView() {
     stopDemo();
-    stageLabel.textContent = 'Ready: drag the thickness slider or run the judge demo.';
+    stageLabel.textContent = 'Ready. Drag the thickness slider or run the judge demo.';
     clockLabel.textContent = '0.0 / 30.0 s';
     demoProgress.style.width = '0%';
     setThickness(19);
@@ -348,14 +334,14 @@
   thicknessSlider.addEventListener('input', function () {
     stopDemo();
     setThickness(thicknessSlider.value);
-    stageLabel.textContent = 'Manual exploration: board thickness changed.';
+    stageLabel.textContent = 'Manual exploration. Board thickness changed.';
   });
 
   choiceButtons.forEach(function (button) {
     button.addEventListener('click', function () {
       stopDemo();
       setDowel(button.getAttribute('data-dowel'));
-      stageLabel.textContent = 'Manual exploration: bushing bore changed.';
+      stageLabel.textContent = 'Manual exploration. Bushing bore changed.';
     });
   });
 

@@ -1,34 +1,40 @@
 #!/usr/bin/env python3
-"""Parametric DowelAlign CAD generator using only the Python standard library."""
+"""Parametric DowelAlign CAD generator.
+
+The positive-stop tapered body is modeled with manifold3d CSG. The drill
+inserts are generated directly as closed revolved annular meshes.
+"""
 
 import json
 import math
 import os
 import struct
 import zipfile
-from collections import Counter, defaultdict
+from collections import Counter
+
+import numpy as np
+from manifold3d import Error as ManifoldError
+from manifold3d import Manifold, Mesh as ManifoldMesh
 from xml.sax.saxutils import escape
 
 EPS = 1e-9
 
-BODY_LENGTH_X = 110.0
-BODY_WIDTH_Y = 56.0
-BODY_BASE_THICKNESS = 10.0
+BODY_LENGTH_X_MM = 110.0
+BODY_WIDTH_Y_MM = 56.0
+BODY_HEIGHT_Z_MM = 30.0
+BODY_BASE_THICKNESS_MM = 12.0
+THROAT_HALF_LENGTH_X_MM = 40.0
+THROAT_BOTTOM_HALF_GAP_MM = 5.0
+TAPER_HALF_GAP_RATE_MM_PER_MM = 1.0
 BOARD_MIN_MM = 12.0
 BOARD_MAX_MM = 38.0
-BOARD_STEP_MM = 1.0
-SIDE_FIT_CLEARANCE_MM = 0.15
-STEP_VERTICAL_RISE_MM = 0.8
-POCKET_FLOOR_Z_MM = 16.4
-SOCKET_RADIUS_MM = 8.25
-SOCKET_PATCH_HALF_WIDTH_MM = 13.0
-SOCKET_SEGMENTS = 64
 
+SOCKET_RADIUS_MM = 8.12
+SOCKET_SEGMENTS = 96
 BUSHING_BARREL_RADIUS_MM = 8.0
 BUSHING_FLANGE_RADIUS_MM = 11.0
-BUSHING_END_CLEARANCE_MM = 0.4
-BUSHING_BARREL_PROJECTION_MM = BODY_BASE_THICKNESS - BUSHING_END_CLEARANCE_MM
-BUSHING_FLANGE_HEIGHT_MM = 6.0
+BUSHING_FLANGE_HEIGHT_MM = 5.0
+BUSHING_BARREL_PROJECTION_MM = 29.0
 BUSHING_TOTAL_HEIGHT_MM = BUSHING_FLANGE_HEIGHT_MM + BUSHING_BARREL_PROJECTION_MM
 BUSHING_SEGMENTS = 96
 BUSHING_KNURL_TEETH = 24
@@ -46,11 +52,7 @@ FIXED_ZIP_DATE = (2026, 12, 4, 0, 0, 0)
 
 
 def key3(p):
-    return tuple(int(round(c * 100000000.0)) for c in p)
-
-
-def key2(p):
-    return (int(round(p[0] * 100000000.0)), int(round(p[1] * 100000000.0)))
+    return tuple(int(round(c * 100000.0)) for c in p)
 
 
 def sub(a, b):
@@ -73,55 +75,12 @@ def norm3(a):
     return math.sqrt(dot3(a, a))
 
 
-def cross2(a, b, p):
-    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
-
-
 def signed_area_2d(poly):
     area = 0.0
     for i, p in enumerate(poly):
         q = poly[(i + 1) % len(poly)]
         area += p[0] * q[1] - q[0] * p[1]
     return 0.5 * area
-
-
-def ensure_ccw(poly):
-    out = list(poly)
-    if signed_area_2d(out) < 0.0:
-        out.reverse()
-    return out
-
-
-def point_in_triangle_2d(p, a, b, c):
-    d1 = cross2(a, b, p)
-    d2 = cross2(b, c, p)
-    d3 = cross2(c, a, p)
-    has_neg = d1 < -EPS or d2 < -EPS or d3 < -EPS
-    has_pos = d1 > EPS or d2 > EPS or d3 > EPS
-    return not (has_neg and has_pos)
-
-
-def clean_polygon(poly):
-    pts = [tuple(map(float, p)) for p in poly]
-    if len(pts) > 1 and pts[0] == pts[-1]:
-        pts.pop()
-    changed = True
-    while changed and len(pts) > 3:
-        changed = False
-        out = []
-        n = len(pts)
-        for i, p in enumerate(pts):
-            prev = pts[(i - 1) % n]
-            nxt = pts[(i + 1) % n]
-            if abs(cross2(prev, p, nxt)) < 1e-10:
-                changed = True
-                continue
-            out.append(p)
-        if len(out) >= 3:
-            pts = out
-        else:
-            break
-    return pts
 
 
 class Mesh(object):
@@ -205,247 +164,101 @@ def validate_oriented_manifold(mesh):
         raise ValueError("%s: %d edges have inconsistent triangle orientation" % (mesh.name, len(bad_orientation)))
 
 
-def add_planar_cell(mesh, poly, z, flip=False):
-    cx = sum(p[0] for p in poly) / len(poly)
-    cy = sum(p[1] for p in poly) / len(poly)
-    center = (cx, cy, z)
-    for i, p in enumerate(poly):
-        q = poly[(i + 1) % len(poly)]
-        a = (p[0], p[1], z)
-        b = (q[0], q[1], z)
-        if flip:
-            mesh.add_face(center, b, a)
-        else:
-            mesh.add_face(center, a, b)
+def throat_half_gap_at_z(z):
+    return THROAT_BOTTOM_HALF_GAP_MM + TAPER_HALF_GAP_RATE_MM_PER_MM * (z - BODY_BASE_THICKNESS_MM)
 
 
-def subdivide_planar_cells(cells):
-    point_lookup = {}
-    for poly, _height in cells:
-        for p in poly:
-            point_lookup.setdefault(key2(p), (float(p[0]), float(p[1])))
-    all_points = list(point_lookup.values())
-
-    def on_segment(r, p, q):
-        vx = q[0] - p[0]
-        vy = q[1] - p[1]
-        wx = r[0] - p[0]
-        wy = r[1] - p[1]
-        length2 = vx * vx + vy * vy
-        if length2 < EPS:
-            return None
-        cross = vx * wy - vy * wx
-        if abs(cross) > 1e-7 * max(1.0, math.sqrt(length2)):
-            return None
-        along = vx * wx + vy * wy
-        if along < -1e-8 or along - length2 > 1e-8:
-            return None
-        return along / length2
-
-    subdivided = []
-    for poly, height in cells:
-        new_poly = []
-        for i, p in enumerate(poly):
-            q = poly[(i + 1) % len(poly)]
-            new_poly.append(p)
-            hits = []
-            for r in all_points:
-                if key2(r) == key2(p) or key2(r) == key2(q):
-                    continue
-                t = on_segment(r, p, q)
-                if t is not None and 1e-8 < t < 1.0 - 1e-8:
-                    hits.append((t, r))
-            hits.sort(key=lambda item: item[0])
-            last_key = key2(p)
-            for _t, r in hits:
-                if key2(r) != last_key and key2(r) != key2(q):
-                    new_poly.append(r)
-                    last_key = key2(r)
-        subdivided.append((new_poly, height))
-    return subdivided
+def board_edge_z(board_thickness):
+    return BODY_BASE_THICKNESS_MM + (board_thickness * 0.5 - THROAT_BOTTOM_HALF_GAP_MM) / TAPER_HALF_GAP_RATE_MM_PER_MM
 
 
-def vertical_z_levels():
-    count = len(reference_half_gaps())
-    levels = [0.0]
-    for idx in range(count + 1):
-        z = BODY_BASE_THICKNESS + idx * STEP_VERTICAL_RISE_MM
-        if z not in levels:
-            levels.append(z)
-    return levels
+def taper_angle_degrees():
+    return math.degrees(math.atan(TAPER_HALF_GAP_RATE_MM_PER_MM))
 
 
-def add_vertical_wall(mesh, p0, p1, z0, z1):
-    if z1 <= z0:
-        raise ValueError("wall heights out of order")
-    levels = vertical_z_levels()
-    cuts = [z0]
-    for z in levels:
-        if z0 + 1e-9 < z < z1 - 1e-9:
-            cuts.append(z)
-    cuts.append(z1)
-    for iz in range(len(cuts) - 1):
-        za = cuts[iz]
-        zb = cuts[iz + 1]
-        if zb - za < 1e-9:
-            continue
-        a = (p0[0], p0[1], za)
-        b = (p1[0], p1[1], za)
-        c = (p1[0], p1[1], zb)
-        d = (p0[0], p0[1], zb)
-        mesh.add_face(a, b, c)
-        mesh.add_face(a, c, d)
+def convex_polyhedron_manifold(name, vertices, face_quads):
+    raw_mesh = Mesh(name)
+    centroid = tuple(sum(v[i] for v in vertices) / len(vertices) for i in range(3))
+    for quad in face_quads:
+        quad = list(quad)
+        a = vertices[quad[0]]
+        b = vertices[quad[1]]
+        c = vertices[quad[2]]
+        normal = cross3(sub(b, a), sub(c, a))
+        face_center = tuple(sum(vertices[idx][i] for idx in quad) / len(quad) for i in range(3))
+        outward = sub(face_center, centroid)
+        if dot3(normal, outward) < 0.0:
+            quad.reverse()
+        for k in range(1, len(quad) - 1):
+            raw_mesh.add_face(vertices[quad[0]], vertices[quad[k]], vertices[quad[k + 1]])
+    raw_mesh.finish()
+    vert_properties = np.array(raw_mesh.vertices, dtype=np.float32)
+    tri_verts = np.array(raw_mesh.faces, dtype=np.uint32)
+    solid = Manifold(ManifoldMesh(vert_properties=vert_properties, tri_verts=tri_verts))
+    require_manifold(solid, name)
+    return solid
 
 
-def build_heightfield_mesh(name, cells):
+def require_manifold(solid, name):
+    if solid.status() != ManifoldError.NoError:
+        raise ValueError(name + ": manifold3d status " + str(solid.status()))
+    if solid.is_empty():
+        raise ValueError(name + ": boolean result is empty")
+    return solid
+
+
+def manifold_to_mesh(solid, name):
+    require_manifold(solid, name)
+    source = solid.to_mesh()
+    props = np.asarray(source.vert_properties)
+    tris = np.asarray(source.tri_verts)
     mesh = Mesh(name)
-    cells = subdivide_planar_cells(cells)
-    normalized = []
-    edge_map = defaultdict(list)
-    for poly, height in cells:
-        poly = ensure_ccw(poly)
-        idx = len(normalized)
-        normalized.append((poly, float(height)))
-        for i, p in enumerate(poly):
-            q = poly[(i + 1) % len(poly)]
-            edge_map[tuple(sorted((key2(p), key2(q))))].append((idx, p, q))
-
-    for poly, height in normalized:
-        add_planar_cell(mesh, poly, height, flip=False)
-        add_planar_cell(mesh, poly, 0.0, flip=True)
-
-    for incidences in edge_map.values():
-        if len(incidences) == 1:
-            ci, p, q = incidences[0]
-            add_vertical_wall(mesh, p, q, 0.0, normalized[ci][1])
-        elif len(incidences) == 2:
-            c0, p0, q0 = incidences[0]
-            c1, p1, q1 = incidences[1]
-            h0 = normalized[c0][1]
-            h1 = normalized[c1][1]
-            if abs(h0 - h1) < EPS:
-                continue
-            if h0 > h1:
-                add_vertical_wall(mesh, p0, q0, h1, h0)
-            else:
-                add_vertical_wall(mesh, p1, q1, h0, h1)
-        else:
-            raise ValueError("%s: non-conforming planar cell edge" % name)
+    for tri in tris:
+        a = props[int(tri[0])][:3]
+        b = props[int(tri[1])][:3]
+        c = props[int(tri[2])][:3]
+        mesh.add_face((float(a[0]), float(a[1]), float(a[2])), (float(b[0]), float(b[1]), float(b[2])), (float(c[0]), float(c[1]), float(c[2])))
     return mesh.finish()
 
 
-def unique_sorted(values):
-    out = sorted(set(round(v, 6) for v in values))
-    return [float(v) for v in out]
-
-
-def nominal_board_thicknesses():
-    count = int(round((BOARD_MAX_MM - BOARD_MIN_MM) / BOARD_STEP_MM)) + 1
-    return [BOARD_MIN_MM + i * BOARD_STEP_MM for i in range(count)]
-
-
-def reference_half_gaps():
-    return [round(t * 0.5 + SIDE_FIT_CLEARANCE_MM, 6) for t in nominal_board_thicknesses()]
-
-
-def body_top_height():
-    return BODY_BASE_THICKNESS + len(reference_half_gaps()) * STEP_VERTICAL_RISE_MM
-
-
-def cheek_height_at(x, y):
-    gaps = reference_half_gaps()
-    ay = abs(y)
-    ax = abs(x)
-    if ay <= gaps[0]:
-        height = BODY_BASE_THICKNESS
-    elif ay >= gaps[-1]:
-        height = body_top_height()
-    else:
-        height = body_top_height()
-        for idx in range(1, len(gaps)):
-            if ay < gaps[idx]:
-                height = BODY_BASE_THICKNESS + idx * STEP_VERTICAL_RISE_MM
-                break
-    in_pocket_x = 18.0 <= ax <= 46.0
-    in_pocket_y = 21.2 <= ay <= 26.0
-    if in_pocket_x and in_pocket_y and height > POCKET_FLOOR_Z_MM:
-        height = POCKET_FLOOR_Z_MM
-    return height
-
-
-def circular_point(cx, cy, radius, angle):
-    c = math.cos(angle)
-    s = math.sin(angle)
-    if abs(c) < 1e-14:
-        c = 0.0
-    if abs(s) < 1e-14:
-        s = 0.0
-    return (cx + radius * c, cy + radius * s)
-
-
-def square_point(cx, cy, half_width, angle):
-    c = math.cos(angle)
-    s = math.sin(angle)
-    if abs(c) < 1e-14:
-        c = 0.0
-    if abs(s) < 1e-14:
-        s = 0.0
-    tx = half_width / abs(c) if c != 0.0 else float("inf")
-    ty = half_width / abs(s) if s != 0.0 else float("inf")
-    if abs(tx - ty) < 1e-9:
-        return (
-            cx + (half_width if c >= 0.0 else -half_width),
-            cy + (half_width if s >= 0.0 else -half_width),
-        )
-    if tx < ty:
-        return (cx + (half_width if c >= 0.0 else -half_width), cy + tx * s)
-    return (cx + ty * c, cy + (half_width if s >= 0.0 else -half_width))
-
-
-def socket_ring_cells(cx, cy, half_width, socket_radius, height, segments):
-    if segments % 8 != 0:
-        raise ValueError("socket segment count must be a multiple of 8")
-    cells = []
-    for seg in range(segments):
-        a0 = 2.0 * math.pi * seg / segments
-        a1 = 2.0 * math.pi * (seg + 1) / segments
-        ring = [
-            circular_point(cx, cy, socket_radius, a0),
-            circular_point(cx, cy, socket_radius, a1),
-            square_point(cx, cy, half_width, a1),
-            square_point(cx, cy, half_width, a0),
-        ]
-        cells.append((ring, height))
-    return cells
+def build_throat_cutter():
+    z0 = BODY_BASE_THICKNESS_MM
+    z1 = BODY_HEIGHT_Z_MM + 0.2
+    half_x = THROAT_HALF_LENGTH_X_MM
+    gap0 = throat_half_gap_at_z(z0)
+    gap1 = throat_half_gap_at_z(z1)
+    vertices = []
+    for x in (-half_x, half_x):
+        vertices.extend([
+            (x, -gap0, z0),
+            (x, gap0, z0),
+            (x, -gap1, z1),
+            (x, gap1, z1),
+        ])
+    faces = [
+        [0, 1, 5, 4],
+        [2, 6, 7, 3],
+        [0, 4, 6, 2],
+        [1, 3, 7, 5],
+        [0, 2, 3, 1],
+        [4, 5, 7, 6],
+    ]
+    return convex_polyhedron_manifold("tapered throat cutter", vertices, faces)
 
 
 def build_body():
-    half_x = BODY_LENGTH_X * 0.5
-    half_y = BODY_WIDTH_Y * 0.5
-    gaps = reference_half_gaps()
-    x_breaks = unique_sorted([
-        -half_x, -46.0, -18.0, -SOCKET_PATCH_HALF_WIDTH_MM,
-        SOCKET_PATCH_HALF_WIDTH_MM, 18.0, 46.0, half_x,
+    outer = Manifold.cube([BODY_LENGTH_X_MM, BODY_WIDTH_Y_MM, BODY_HEIGHT_Z_MM], center=True).translate([
+        0.0, 0.0, BODY_HEIGHT_Z_MM * 0.5,
     ])
-    positive_y = [0.0] + gaps + [SOCKET_PATCH_HALF_WIDTH_MM, 21.2, 26.0, half_y]
-    y_breaks = unique_sorted([-v for v in positive_y] + positive_y)
-
-    cells = []
-    patch = SOCKET_PATCH_HALF_WIDTH_MM
-    for ix in range(len(x_breaks) - 1):
-        x0, x1 = x_breaks[ix], x_breaks[ix + 1]
-        for iy in range(len(y_breaks) - 1):
-            y0, y1 = y_breaks[iy], y_breaks[iy + 1]
-            inside_patch = x0 >= -patch and x1 <= patch and y0 >= -patch and y1 <= patch
-            if inside_patch:
-                continue
-            cx = 0.5 * (x0 + x1)
-            cy = 0.5 * (y0 + y1)
-            height = cheek_height_at(cx, cy)
-            cells.append(([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], height))
-
-    cells.extend(socket_ring_cells(0.0, 0.0, patch, SOCKET_RADIUS_MM, BODY_BASE_THICKNESS, SOCKET_SEGMENTS))
-    return build_heightfield_mesh("dowelalign_body", cells)
+    throat = build_throat_cutter()
+    socket = Manifold.cylinder(
+        BODY_HEIGHT_Z_MM + 0.4,
+        SOCKET_RADIUS_MM,
+        circular_segments=SOCKET_SEGMENTS,
+        center=True,
+    ).translate([0.0, 0.0, BODY_HEIGHT_Z_MM * 0.5])
+    body = outer - throat - socket
+    return manifold_to_mesh(body, "dowelalign_body")
 
 
 def triangular_knurl(theta):
@@ -490,14 +303,12 @@ def bushing_profile(inner_radius):
     flange = BUSHING_FLANGE_RADIUS_MM
     flange_height = BUSHING_FLANGE_HEIGHT_MM
     total_height = BUSHING_TOTAL_HEIGHT_MM
-    tip_chamfer = 0.5
     return [
         (inner_radius, 0.0),
         (flange, 0.0),
         (flange, flange_height),
         (barrel, flange_height),
-        (barrel, total_height - tip_chamfer),
-        (barrel - tip_chamfer, total_height),
+        (barrel, total_height),
         (inner_radius, total_height),
         (inner_radius, flange_height),
     ]
@@ -589,8 +400,8 @@ def write_3mf(path, placed_meshes):
     model_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
-        '  <metadata name="Title">DowelAlign 6/8/10 zero-support flat plate</metadata>',
-        '  <metadata name="Designer">Parametric Python standard-library generator</metadata>',
+        '  <metadata name="Title">DowelAlign 6/8/10 positive-stop zero-support flat plate</metadata>',
+        '  <metadata name="Designer">Parametric Python generator using manifold3d CSG</metadata>',
         '  <resources>',
     ]
     for object_id, mesh in enumerate(placed_meshes, start=1):
@@ -648,22 +459,35 @@ def plate_layout(meshes):
     return placed, placements, layout
 
 
-def write_dimensions(stats, placements, plate_bytes):
-    gaps = reference_half_gaps()
-    thicknesses = nominal_board_thicknesses()
-    step_data = []
-    for i, nominal in enumerate(thicknesses):
-        z0 = BODY_BASE_THICKNESS + i * STEP_VERTICAL_RISE_MM
-        step_data.append({
-            "nominal_board_thickness_mm": nominal,
-            "reference_half_gap_mm": gaps[i],
-            "reference_gap_total_mm": round(2.0 * gaps[i], 6),
-            "fit_clearance_per_side_mm": SIDE_FIT_CLEARANCE_MM,
-            "vertical_reference_band_mm": [round(z0, 6), round(z0 + STEP_VERTICAL_RISE_MM, 6)],
-            "left_reference_y_mm": round(-gaps[i], 6),
-            "right_reference_y_mm": round(gaps[i], 6),
-        })
+def nominal_contact_length_per_cheek(board_thickness):
+    half_thickness = board_thickness * 0.5
+    full_length = 2.0 * THROAT_HALF_LENGTH_X_MM
+    if half_thickness >= SOCKET_RADIUS_MM:
+        return full_length
+    blocked_half_length = math.sqrt(SOCKET_RADIUS_MM * SOCKET_RADIUS_MM - half_thickness * half_thickness)
+    return full_length - 2.0 * blocked_half_length
 
+
+def probe_rows():
+    rows = []
+    thicknesses = [12.0, 15.0, 18.0, 19.0, 25.0, 32.0, 38.0]
+    for thickness in thicknesses:
+        edge_z = board_edge_z(thickness)
+        rows.append({
+            "nominal_board_thickness_mm": thickness,
+            "reference_half_gap_at_contact_mm": thickness * 0.5,
+            "board_edge_plane_z_mm": round(edge_z, 6),
+            "taper_half_gap_formula_mm": "half_gap(z) = 5.0 + (z - 12.0)",
+            "centering_clearance_per_side_mm": 0.0,
+            "idealized_contact_length_per_cheek_mm": round(nominal_contact_length_per_cheek(thickness), 6),
+        })
+    return rows
+
+
+def write_dimensions(stats, placements, plate_bytes):
+    edge_min = board_edge_z(BOARD_MIN_MM)
+    edge_max = board_edge_z(BOARD_MAX_MM)
+    travel_required = edge_max - edge_min
     bushing_rows = []
     for label in ("6mm", "8mm", "10mm"):
         nominal = float(label.replace("mm", ""))
@@ -675,64 +499,89 @@ def write_dimensions(stats, placements, plate_bytes):
             "finished_bore_radius_mm": bore * 0.5,
             "drill_bit_clearance_on_diameter_mm": round(bore - nominal, 6),
             "barrel_radius_mm": BUSHING_BARREL_RADIUS_MM,
+            "barrel_wall_at_bore_mm": round(BUSHING_BARREL_RADIUS_MM - bore * 0.5, 6),
             "flange_nominal_radius_mm": BUSHING_FLANGE_RADIUS_MM,
             "flange_knurl_amplitude_mm": BUSHING_KNURL_AMPLITUDE_MM,
             "flange_height_mm": BUSHING_FLANGE_HEIGHT_MM,
             "total_height_mm": round(BUSHING_TOTAL_HEIGHT_MM, 6),
             "barrel_projection_past_flange_mm": round(BUSHING_BARREL_PROJECTION_MM, 6),
-            "socket_end_clearance_mm": round(BUSHING_END_CLEARANCE_MM, 6),
             "continuous_bore_guide_length_mm": round(BUSHING_TOTAL_HEIGHT_MM, 6),
-            "retention_type": "flange-seated slip fit with no snap ridge",
+            "retention_type": "sliding follower insert captured by its flange at maximum extension",
             "axis": "+Z in print orientation",
             "flat_flange_on_z0": True,
+            "flat_follower_tip_at_z_max": True,
             "mesh_statistics": stats["dowelalign_bushing_" + label],
         })
 
     data = {
-        "project": "DowelAlign 6/8/10 self-centering dowel-joint drilling jig",
+        "project": "DowelAlign 6/8/10 positive-stop dowel-joint drilling jig",
         "units": "mm",
         "ascii_only": True,
         "coordinate_system": "right-handed, Z up in print orientation, dimensions in millimeters",
-        "generator": "cad/generate_dowelalign.py (Python standard library only)",
-        "generator_version": "1.1.0",
+        "generator": "cad/generate_dowelalign.py",
+        "generator_version": "2.0.0",
+        "generator_dependencies": {
+            "python": "3.9 or newer",
+            "manifold3d": "installed in the local Python environment",
+            "numpy": "installed in the local Python environment"
+        },
         "boolean_modeling_policy": {
             "boolean_union_overlap_count": 0,
-            "construction_method": "conforming heightfield cells and closed revolved annular profiles; no overlapping positive solids are unioned",
+            "construction_method": "single manifold3d subtraction for the body plus closed revolved annular profiles for the inserts",
             "duplicate_or_intersecting_parts_in_print_plate": 0
         },
         "centering_system": {
-            "type": "stepped-shoulder symmetric reference cheeks",
+            "type": "symmetric tapered positive-stop throat",
+            "positive_locking_type": "self-centering wedge stop; no passive fixed-width cheek clearance",
             "board_thickness_range_mm": [BOARD_MIN_MM, BOARD_MAX_MM],
-            "nominal_step_increment_mm": BOARD_STEP_MM,
-            "fit_clearance_per_side_mm": SIDE_FIT_CLEARANCE_MM,
-            "reference_half_gaps_mm": gaps,
+            "continuous_thickness_envelope": True,
             "symmetry_plane": "y = 0",
             "centerline_error_by_construction_mm": 0.0,
-            "edge_seating_protrusion_count": 0,
-            "edge_seating_note": "The central seating corridor is clear; each installed bushing tip remains recessed inside the socket behind the shallowest board-edge seating floor.",
-            "vertical_step_rise_mm": STEP_VERTICAL_RISE_MM,
-            "steps": step_data
+            "passive_centering_play_mm": 0.0,
+            "centering_clearance_per_side_mm": 0.0,
+            "taper_half_gap_rate_mm_per_mm": TAPER_HALF_GAP_RATE_MM_PER_MM,
+            "taper_angle_from_vertical_degrees": round(taper_angle_degrees(), 6),
+            "positive_interference_per_mm_overtravel_per_side_mm": TAPER_HALF_GAP_RATE_MM_PER_MM,
+            "throat_bottom_z_mm": BODY_BASE_THICKNESS_MM,
+            "throat_bottom_half_gap_mm": THROAT_BOTTOM_HALF_GAP_MM,
+            "edge_plane_formula_mm": "z = 7.0 + board_thickness / 2",
+            "board_edge_plane_range_mm": [round(edge_min, 6), round(edge_max, 6)],
+            "socket_relief_radius_mm": SOCKET_RADIUS_MM,
+            "minimum_idealized_contact_length_per_cheek_mm": round(nominal_contact_length_per_cheek(BOARD_MIN_MM), 6),
+            "probe_points": probe_rows(),
+            "note": "The mirrored 45 degree cheeks close at one millimeter per side for each millimeter of insertion. A board is pressed until both faces wedge at once, so there is no T-plus-clearance passive gap. Printed surface roughness and wood variation remain unmeasured."
+        },
+        "guide_system": {
+            "type": "axially sliding follower bushings",
+            "follower_contact": "flat annular bushing tip is intended to bear directly on the board-edge surface in use",
+            "unguided_gap_at_workpiece_mm": 0.0,
+            "board_edge_plane_range_mm": [round(edge_min, 6), round(edge_max, 6)],
+            "required_tip_travel_mm": round(travel_required, 6),
+            "barrel_projection_past_flange_mm": BUSHING_BARREL_PROJECTION_MM,
+            "travel_reserve_beyond_deepest_edge_mm": round(BUSHING_BARREL_PROJECTION_MM - edge_max, 6),
+            "socket_guided_length_mm": BODY_BASE_THICKNESS_MM,
+            "socket_radius_mm": SOCKET_RADIUS_MM,
+            "bushing_barrel_radius_mm": BUSHING_BARREL_RADIUS_MM,
+            "radial_sliding_clearance_mm": round(SOCKET_RADIUS_MM - BUSHING_BARREL_RADIUS_MM, 6),
+            "residual_bushing_center_shift_allowance_mm": round(SOCKET_RADIUS_MM - BUSHING_BARREL_RADIUS_MM, 6),
+            "capture": "the flange is larger than the socket and captures the insert at maximum extension when the flipped jig is in use",
+            "note": "The follower architecture adjusts continuously to the tapered seating depth. The nominal unguided air gap is zero because the follower face is set against the workpiece; this remains CAD intent, not physical print evidence."
         },
         "parts": {
             "dowelalign_body": {
                 "file": "dowelalign_body.stl",
-                "overall_dimensions_mm": [BODY_LENGTH_X, BODY_WIDTH_Y, round(body_top_height(), 6)],
-                "base_thickness_mm": BODY_BASE_THICKNESS,
-                "footprint_xy_mm": [[-BODY_LENGTH_X * 0.5, BODY_LENGTH_X * 0.5], [-BODY_WIDTH_Y * 0.5, BODY_WIDTH_Y * 0.5]],
+                "overall_dimensions_mm": [BODY_LENGTH_X_MM, BODY_WIDTH_Y_MM, BODY_HEIGHT_Z_MM],
+                "base_thickness_mm": BODY_BASE_THICKNESS_MM,
+                "footprint_xy_mm": [[-BODY_LENGTH_X_MM * 0.5, BODY_LENGTH_X_MM * 0.5], [-BODY_WIDTH_Y_MM * 0.5, BODY_WIDTH_Y_MM * 0.5]],
                 "socket_center_xy_mm": [0.0, 0.0],
                 "socket_radius_mm": SOCKET_RADIUS_MM,
                 "socket_diameter_mm": 2.0 * SOCKET_RADIUS_MM,
                 "socket_segments": SOCKET_SEGMENTS,
-                "bushing_barrel_radius_mm": BUSHING_BARREL_RADIUS_MM,
-                "bushing_to_body_radial_slip_clearance_mm": round(SOCKET_RADIUS_MM - BUSHING_BARREL_RADIUS_MM, 6),
-                "installed_bushing_end_clearance_mm": round(BUSHING_END_CLEARANCE_MM, 6),
-                "lightening_pockets": [
-                    {"x_range_mm": [-46.0, -18.0], "y_range_mm": [21.2, 26.0], "floor_z_mm": POCKET_FLOOR_Z_MM},
-                    {"x_range_mm": [18.0, 46.0], "y_range_mm": [21.2, 26.0], "floor_z_mm": POCKET_FLOOR_Z_MM},
-                    {"x_range_mm": [-46.0, -18.0], "y_range_mm": [-26.0, -21.2], "floor_z_mm": POCKET_FLOOR_Z_MM},
-                    {"x_range_mm": [18.0, 46.0], "y_range_mm": [-26.0, -21.2], "floor_z_mm": POCKET_FLOOR_Z_MM}
-                ],
-                "print_orientation": "flat on z = 0 with the stepped throat open upward; flip the body over for use",
+                "throat_half_length_x_mm": THROAT_HALF_LENGTH_X_MM,
+                "top_opening_half_gap_mm": round(throat_half_gap_at_z(BODY_HEIGHT_Z_MM), 6),
+                "minimum_outer_side_wall_at_top_mm": round(BODY_WIDTH_Y_MM * 0.5 - throat_half_gap_at_z(BODY_HEIGHT_Z_MM), 6),
+                "minimum_nominal_wall_mm": round(BODY_WIDTH_Y_MM * 0.5 - throat_half_gap_at_z(BODY_HEIGHT_Z_MM), 6),
+                "print_orientation": "flat on z = 0 with the tapered throat open upward; flip the body over for use",
                 "mesh_statistics": stats["dowelalign_body"]
             },
             "bushings": bushing_rows
@@ -746,16 +595,18 @@ def write_dimensions(stats, placements, plate_bytes):
             "placements": placements
         },
         "print_settings": {
-            "dowelalign_body": {"material": "PETG preferred, PLA+ acceptable", "nozzle_mm": 0.4, "layer_height_mm": 0.2, "perimeters": 4, "top_bottom_layers": 5, "infill_percent": 35, "infill_pattern": "gyroid", "orientation": "flat as modeled, stepped throat upward", "brim_mm": 4},
+            "dowelalign_body": {"material": "PETG preferred, PLA+ acceptable", "nozzle_mm": 0.4, "layer_height_mm": 0.2, "perimeters": 4, "top_bottom_layers": 5, "infill_percent": 35, "infill_pattern": "gyroid", "orientation": "flat as modeled, tapered throat upward", "brim_mm": 4},
             "dowelalign_bushings": {"material": "PETG", "nozzle_mm": 0.4, "layer_height_mm": 0.12, "perimeters": 5, "top_bottom_layers": 6, "infill_percent": 50, "infill_pattern": "gyroid", "orientation": "vertical, flat flange on z = 0", "brim_mm": 3}
         },
         "honesty": {
             "physical_print_claimed": False,
+            "physical_fit_measured": False,
             "required_photo_placeholders": [
                 "[INSERT REAL PRINTED PHOTO 1]",
                 "[INSERT REAL PRINTED PHOTO 2]",
                 "[INSERT REAL PRINTED PHOTO 3]"
-            ]
+            ],
+            "note": "No physical print, wedge force, sliding fit, hole-center accuracy, or drilling result has been measured yet."
         }
     }
     return data
