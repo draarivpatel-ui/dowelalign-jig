@@ -205,6 +205,9 @@ function nearly(actual, expected, tolerance, label) {
 }
 
 test('required artifacts, dimensions metadata, and honest build policy exist', () => {
+  const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
+  assert.match(license, /^MIT License/);
+  assert.ok(license.includes('Copyright (c) 2026 Aariv Patel'), 'MIT license copyright missing');
   for (const spec of stlSpecs) assert.ok(fs.existsSync(path.join(cadDir, spec.file)), spec.file + ' missing');
   assert.ok(fs.existsSync(path.join(cadDir, 'dowelalign_zero_support_plate.3mf')), 'flat plate 3MF missing');
   assert.equal(dims.units, 'mm');
@@ -547,7 +550,10 @@ test('offline companion has explicit buttons, a 30 second demo, and a polite liv
   assert.match(html, /id="demoButton"[^>]*data-duration-ms="30000"/);
   assert.match(html, /aria-live="polite"/);
   assert.match(js, /DEMO_MS\s*=\s*30000/);
-  assert.doesNotMatch(html, /(?:src|href)="https?:\/\//, 'external network dependency in index.html');
+  const canonical = '<link rel="canonical" href="https://aariv.xyz/dowelalign-jig/" />';
+  assert.equal(html.split(canonical).length - 1, 1, 'exact canonical link missing or duplicated');
+  const networkHtml = html.replace(canonical, '');
+  assert.doesNotMatch(networkHtml, /(?:src|href)="https?:\/\//, 'external network dependency in index.html');
 });
 
 test('upload copy keeps exactly three honest real-photo placeholders', () => {
@@ -569,6 +575,7 @@ test('text deliverables are ASCII-only and use no em or en dashes', () => {
     'cad/render_social_preview.py',
     'cad/requirements.txt',
     'cad/dimensions.json',
+    'LICENSE',
     'index.html',
     'styles.css',
     'app.js',
